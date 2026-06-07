@@ -239,9 +239,44 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-heig
 .save-btn:hover{background:#1d4ed8;}
 .save-btn:disabled{opacity:.4;cursor:not-allowed;}
 @media(min-width:480px){#fin-app .content{padding:40px 20px 120px;}}
+/* ─── LOGIN OVERLAY ─── */
+#loginOverlay{position:fixed;inset:0;background:#0f172a;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:32px;}
+#loginOverlay h1{color:#fff;font-size:26px;font-weight:800;text-align:center;}
+#loginOverlay p{color:rgba(255,255,255,.6);font-size:14px;text-align:center;max-width:280px;}
+.google-btn{display:flex;align-items:center;gap:12px;background:#fff;color:#1a1a2e;border:none;border-radius:50px;padding:14px 28px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,.3);}
+.google-btn:hover{background:#f1f5f9;transform:scale(1.03);}
+/* ─── USER BAR ─── */
+#userBar{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:6px 14px;background:#1e293b;}
+#userEmail{color:rgba(255,255,255,.7);font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.signout-btn{border:1px solid rgba(255,255,255,.2);background:transparent;color:rgba(255,255,255,.6);border-radius:20px;padding:4px 12px;font-size:11px;cursor:pointer;}
+.signout-btn:hover{background:rgba(255,255,255,.1);}
 </style>
+<!-- Firebase compat SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 </head>
 <body>
+
+<!-- ─── LOGIN OVERLAY ─── -->
+<div id="loginOverlay">
+  <div style="font-size:56px">🌿💰</div>
+  <h1>Monika's Life Tracker</h1>
+  <p>Sign in to sync your nutrition & finance data across all your devices.</p>
+  <button class="google-btn" onclick="signInWithGoogle()">
+    <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.2l6.7-6.7C35.7 2.2 30.2 0 24 0 14.8 0 6.9 5.4 3.1 13.3l7.8 6C12.8 13 18 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v8.6h12.7c-.5 2.8-2.1 5.2-4.5 6.8l7 5.5C43.1 37 46.5 31.2 46.5 24.5z"/><path fill="#FBBC05" d="M10.9 28.7A14.6 14.6 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.8-6A23.9 23.9 0 0 0 0 24c0 3.9.9 7.5 2.5 10.8l8.4-6.1z"/><path fill="#34A853" d="M24 48c6.2 0 11.4-2 15.2-5.5l-7-5.5c-2 1.4-4.6 2.2-8.2 2.2-6 0-11.1-4-12.9-9.5l-8.4 6.1C6.9 42.6 14.8 48 24 48z"/></svg>
+    Continue with Google
+  </button>
+</div>
+
+<!-- ─── APP ROOT (shown after login) ─── -->
+<div id="appRoot" style="display:none">
+
+<!-- ─── USER BAR ─── -->
+<div id="userBar">
+  <span id="userEmail"></span>
+  <button class="signout-btn" onclick="signOutUser()">Sign out</button>
+</div>
 
 <!-- ─── MODE SWITCHER ─── -->
 <div class="mode-bar">
@@ -449,6 +484,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-heig
     </div>
   </div>
 </div><!-- /fin-app -->
+</div><!-- /appRoot -->
 
 <script>
 // ══════════════════════════════════════════
@@ -685,7 +721,7 @@ const NUTRIENT_MAP = {
 //  NUTRITION — STATE
 // ══════════════════════════════════════════
 function nutGetState(){ try{return JSON.parse(localStorage.getItem('nutrition_state')||'{}');}catch(e){return{};} }
-function nutSaveState(s){ localStorage.setItem('nutrition_state',JSON.stringify(s)); }
+function nutSaveState(s){ localStorage.setItem('nutrition_state',JSON.stringify(s)); syncNutToFirebase(s); }
 function getTodayKey(){ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
 function getDayIndex(){ return (new Date().getDay()+6)%7; }
 
@@ -982,7 +1018,7 @@ const SAV_DEFS=[
 //  FINANCE — STATE
 // ══════════════════════════════════════════
 function gs(){ try{return JSON.parse(localStorage.getItem('fin2')||'{}');}catch(e){return{};} }
-function ss(s){ localStorage.setItem('fin2',JSON.stringify(s)); }
+function ss(s){ localStorage.setItem('fin2',JSON.stringify(s)); syncFinToFirebase(s); }
 function dayKey(d){ return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
 function monthKey(d){ return `${d.getFullYear()}-${d.getMonth()+1}`; }
 let currentDate=new Date();
@@ -1311,7 +1347,67 @@ function init(){
   // FAB hidden by default (starts on nutrition tab)
   document.getElementById('finFab').style.display='none';
 }
-init();
+// ══════════════════════════════════════════
+//  FIREBASE SETUP
+// ══════════════════════════════════════════
+const firebaseConfig = {
+  apiKey: "AIzaSyCYugsblebTpnXJrmRbGU3wcYb6bfhtjXE",
+  authDomain: "gen-lang-client-0088292887.firebaseapp.com",
+  projectId: "gen-lang-client-0088292887",
+  storageBucket: "gen-lang-client-0088292887.firebasestorage.app",
+  messagingSenderId: "340098497847",
+  appId: "1:340098497847:web:049e6a23f3c260bf7daeb2",
+  measurementId: "G-Y31LFGQLQW"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+let currentUser = null;
+
+function syncNutToFirebase(s){
+  if(!currentUser) return;
+  db.collection('users').doc(currentUser.uid)
+    .set({nutrition_state: JSON.stringify(s)}, {merge:true})
+    .catch(e => console.error('Nut sync error:', e));
+}
+function syncFinToFirebase(s){
+  if(!currentUser) return;
+  db.collection('users').doc(currentUser.uid)
+    .set({fin2: JSON.stringify(s)}, {merge:true})
+    .catch(e => console.error('Fin sync error:', e));
+}
+
+function signInWithGoogle(){
+  const provider = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(provider).catch(e => alert('Sign-in failed: ' + e.message));
+}
+function signOutUser(){
+  if(confirm('Sign out?')) auth.signOut();
+}
+
+auth.onAuthStateChanged(async (user) => {
+  if(user){
+    currentUser = user;
+    document.getElementById('loginOverlay').style.display = 'none';
+    document.getElementById('appRoot').style.display = 'block';
+    document.getElementById('userEmail').textContent = user.displayName || user.email;
+    // Pull latest data from Firestore before initialising
+    try {
+      const doc = await db.collection('users').doc(user.uid).get();
+      if(doc.exists){
+        const data = doc.data();
+        if(data.nutrition_state) localStorage.setItem('nutrition_state', data.nutrition_state);
+        if(data.fin2) localStorage.setItem('fin2', data.fin2);
+      }
+    } catch(e){ console.error('Firestore load error:', e); }
+    init();
+  } else {
+    currentUser = null;
+    document.getElementById('loginOverlay').style.display = 'flex';
+    document.getElementById('appRoot').style.display = 'none';
+  }
+});
 </script>
 </body>
 </html>
