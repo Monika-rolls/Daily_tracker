@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Nutrition Tracker</title>
+<style>
+  :root {
+    --green: #2d7a4f;
+    --green-light: #e8f5ee;
+    --green-mid: #4caf80;
+    --orange: #e07b39;
+    --orange-light: #fff3eb;
+    --purple: #7c5cbf;
+    --purple-light: #f0ebff;
+    --red: #e05252;
+    --red-light: #fff0f0;
+    --yellow: #f0b429;
+    --yellow-light: #fffbeb;
+    --bg: #f7f8fa;
+    --card: #ffffff;
+    --text: #1a1a2e;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --radius: 14px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* Header */
+  .header { background: linear-gradient(135deg, var(--green) 0%, #1a5e37 100%); color: white; padding: 20px 16px 60px; position: relative; }
+  .header h1 { font-size: 22px; font-weight: 700; }
+  .header p { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+  .header-date { position: absolute; right: 16px; top: 20px; text-align: right; }
+  .header-date .day { font-size: 28px; font-weight: 800; line-height: 1; }
+  .header-date .month { font-size: 12px; opacity: 0.8; }
+
+  /* Streak badge */
+  .streak-badge { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); background: white; border-radius: 50px; padding: 8px 24px; display: flex; align-items: center; gap: 8px; box-shadow: var(--shadow); font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; }
+  .streak-badge span { color: var(--orange); font-size: 20px; }
+
+  /* Water & Wellness */
+  .water-section { display: flex; gap: 10px; margin-bottom: 14px; }
+  .water-card { flex: 1; background: #e0f2fe; border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
+  .wellness-card { flex: 1; background: #f0fdf4; border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
+  .wc-title { font-size: 11px; font-weight: 700; color: #0369a1; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 8px; }
+  .wc-title-g { font-size: 11px; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 8px; }
+  .glass-row { display: flex; gap: 5px; flex-wrap: wrap; }
+  .glass { font-size: 22px; cursor: pointer; opacity: 0.3; transition: all 0.15s; user-select: none; }
+  .glass.filled { opacity: 1; }
+  .water-label { font-size: 12px; color: #0369a1; font-weight: 600; margin-top: 6px; }
+  .wellness-row { display: flex; flex-direction: column; gap: 8px; }
+  .wellness-item { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .wellness-check { width: 22px; height: 22px; border: 2px solid #d1d5db; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.2s; font-size: 12px; }
+  .wellness-item.done .wellness-check { background: var(--green); border-color: var(--green); color: white; }
+  .wellness-item.done .wellness-text { text-decoration: line-through; opacity: 0.6; }
+  .wellness-text { font-size: 13px; font-weight: 600; }
+  .wellness-sub { font-size: 11px; color: var(--muted); }
+
+  /* Nav */
+  .nav { display: flex; background: white; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .nav-btn { flex: 1; padding: 12px 4px 10px; border: none; background: none; cursor: pointer; font-size: 11px; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; transition: all 0.2s; font-weight: 500; }
+  .nav-btn.active { color: var(--green); }
+  .nav-btn .icon { font-size: 20px; }
+  .nav-btn.active::after { content: ''; display: block; width: 28px; height: 3px; background: var(--green); border-radius: 2px; margin-top: 4px; }
+
+  /* Content */
+  .content { padding: 36px 16px 100px; max-width: 600px; margin: 0 auto; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Cards */
+  .card { background: var(--card); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); margin-bottom: 14px; }
+  .card-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+
+  /* Meal items */
+  .meal-item { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); cursor: pointer; transition: all 0.15s; }
+  .meal-item:last-child { border-bottom: none; }
+  .meal-item.done .meal-text { color: var(--muted); text-decoration: line-through; opacity: 0.6; }
+  .meal-item.done .meal-check { background: var(--green); border-color: var(--green); }
+  .meal-item.done .meal-check::after { content: '✓'; color: white; font-size: 13px; font-weight: 700; }
+  .meal-check { width: 24px; height: 24px; border: 2px solid var(--border); border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.2s; margin-top: 1px; }
+  .meal-text { flex: 1; }
+  .meal-name { font-size: 15px; font-weight: 600; }
+  .meal-qty { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .meal-note { font-size: 11px; color: var(--orange); margin-top: 3px; background: var(--orange-light); padding: 2px 6px; border-radius: 4px; display: inline-block; }
+  .meal-emoji { font-size: 22px; flex-shrink: 0; }
+
+  /* Meal sections */
+  .meal-section { margin-bottom: 6px; }
+  .meal-section-header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--green-light); border-radius: 8px; margin-bottom: 4px; }
+  .meal-section-time { font-size: 12px; font-weight: 700; color: var(--green); text-transform: uppercase; }
+
+  /* Progress bar */
+  .progress-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .progress-label { font-size: 12px; width: 80px; color: var(--muted); font-weight: 500; }
+  .progress-bar { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+  .progress-val { font-size: 12px; font-weight: 700; width: 32px; text-align: right; }
+
+  /* Prep card */
+  .prep-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .prep-item:last-child { border-bottom: none; }
+  .prep-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--orange); flex-shrink: 0; }
+  .prep-text { font-size: 14px; }
+  .prep-time { margin-left: auto; font-size: 11px; color: var(--muted); background: var(--orange-light); padding: 2px 6px; border-radius: 4px; font-weight: 500; }
+
+  /* Inventory */
+  .inv-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .inv-item:last-child { border-bottom: none; }
+  .inv-emoji { font-size: 24px; }
+  .inv-name { flex: 1; font-size: 15px; font-weight: 600; }
+  .inv-sub { font-size: 11px; color: var(--muted); }
+  .inv-toggle { display: flex; gap: 6px; align-items: center; }
+  .toggle-btn { padding: 6px 14px; border-radius: 20px; border: 2px solid var(--border); background: white; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .toggle-btn.in { background: var(--green); border-color: var(--green); color: white; }
+  .toggle-btn.out { background: var(--red-light); border-color: var(--red); color: var(--red); }
+  .low-badge { font-size: 11px; background: var(--yellow-light); color: var(--yellow); border: 1px solid var(--yellow); padding: 2px 6px; border-radius: 4px; font-weight: 600; }
+
+  /* Dashboard */
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .stat-card { background: var(--card); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); text-align: center; }
+  .stat-num { font-size: 36px; font-weight: 800; line-height: 1; }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; font-weight: 500; }
+  .stat-sub { font-size: 11px; color: var(--green); margin-top: 2px; }
+
+  /* Nutrient chips */
+  .nutrient-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .nutrient-chip { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+  .chip-green { background: var(--green-light); color: var(--green); }
+  .chip-orange { background: var(--orange-light); color: var(--orange); }
+  .chip-purple { background: var(--purple-light); color: var(--purple); }
+  .chip-red { background: var(--red-light); color: var(--red); }
+
+  /* Week view */
+  .week-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 14px; scrollbar-width: none; }
+  .week-tabs::-webkit-scrollbar { display: none; }
+  .week-tab { flex-shrink: 0; padding: 8px 16px; border-radius: 20px; border: 2px solid var(--border); background: white; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; color: var(--muted); }
+  .week-tab.active { background: var(--green); border-color: var(--green); color: white; }
+  .week-tab.today { border-color: var(--green); color: var(--green); }
+
+  /* Tip box */
+  .tip-box { background: var(--yellow-light); border-left: 4px solid var(--yellow); border-radius: 8px; padding: 12px; margin-bottom: 14px; font-size: 13px; color: #7a5c00; }
+  .tip-box strong { display: block; margin-bottom: 4px; }
+
+  /* Button */
+  .btn-primary { width: 100%; padding: 14px; background: var(--green); color: white; border: none; border-radius: var(--radius); font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+  .btn-primary:hover { background: #226040; }
+
+  /* Missing items warning */
+  .missing-warning { background: var(--red-light); border: 1px solid #ffcccc; border-radius: 10px; padding: 12px; margin-bottom: 14px; font-size: 13px; color: var(--red); }
+  .missing-warning strong { display: block; margin-bottom: 4px; }
+
+  /* Day completion ring */
+  .completion-ring { position: relative; width: 80px; height: 80px; flex-shrink: 0; }
+  .ring-bg { fill: none; stroke: var(--border); stroke-width: 8; }
+  .ring-fill { fill: none; stroke: var(--green); stroke-width: 8; stroke-linecap: round; transition: stroke-dasharray 0.5s ease; transform: rotate(-90deg); transform-origin: 50% 50%; }
+  .ring-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 18px; font-weight: 800; color: var(--green); }
+  .today-summary { display: flex; align-items: center; gap: 16px; }
+  .today-summary-text h3 { font-size: 18px; font-weight: 700; }
+  .today-summary-text p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  .section-label { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 18px 0 8px; }
+
+  @media (min-width: 480px) {
+    .content { padding: 36px 24px 100px; }
+    .meal-name { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>🌿 Monika's Nutrition</h1>
+    <p>Your daily health companion</p>
+  </div>
+  <div class="header-date">
+    <div class="day" id="headerDay">1</div>
+    <div class="month" id="headerMonth">Jun</div>
+  </div>
+  <div class="streak-badge">
+    <span>🔥</span> <span id="streakCount">0</span> day streak
+  </div>
+</div>
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="showPage('today')">
+    <span class="icon">☀️</span> Today
+  </button>
+  <button class="nav-btn" onclick="showPage('week')">
+    <span class="icon">📅</span> Week
+  </button>
+  <button class="nav-btn" onclick="showPage('inventory')">
+    <span class="icon">🛒</span> Inventory
+  </button>
+  <button class="nav-btn" onclick="showPage('dashboard')">
+    <span class="icon">📊</span> Dashboard
+  </button>
+</nav>
+
+<div class="content">
+
+  <!-- TODAY PAGE -->
+  <div id="page-today" class="page active">
+    <div class="card">
+      <div class="today-summary">
+        <div class="completion-ring">
+          <svg viewBox="0 0 80 80" width="80" height="80">
+            <circle class="ring-bg" cx="40" cy="40" r="32"/>
+            <circle class="ring-fill" id="ringFill" cx="40" cy="40" r="32" stroke-dasharray="0 201"/>
+          </svg>
+          <div class="ring-text" id="ringPct">0%</div>
+        </div>
+        <div class="today-summary-text">
+          <h3 id="todayTitle">Today's Plan</h3>
+          <p id="todaySubtitle">Let's eat well today 💪</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Water & Wellness -->
+    <div class="water-section">
+      <div class="water-card">
+        <div class="wc-title">💧 Water (2L / 8 glasses)</div>
+        <div class="glass-row" id="glassRow"></div>
+        <div class="water-label" id="waterLabel">0 / 8 glasses</div>
+      </div>
+      <div class="wellness-card">
+        <div class="wc-title-g">🌿 Wellness</div>
+        <div class="wellness-row">
+          <div class="wellness-item" id="wi-walk" onclick="toggleWellness('walk')">
+            <div class="wellness-check" id="wc-walk"></div>
+            <div>
+              <div class="wellness-text">🚶 Walk</div>
+              <div class="wellness-sub">30 min daily</div>
+            </div>
+          </div>
+          <div class="wellness-item" id="wi-meditation" onclick="toggleWellness('meditation')">
+            <div class="wellness-check" id="wc-meditation"></div>
+            <div>
+              <div class="wellness-text">🧘 Meditation</div>
+              <div class="wellness-sub">30 min daily</div>
+            </div>
+          </div>
+          <div class="wellness-item" id="wi-sunlight" onclick="toggleWellness('sunlight')">
+            <div class="wellness-check" id="wc-sunlight"></div>
+            <div>
+              <div class="wellness-text">☀️ Sunlight</div>
+              <div class="wellness-sub">15–20 min (Vit D)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="missingWarning" class="missing-warning" style="display:none">
+      <strong>⚠️ Items out of stock today:</strong>
+      <span id="missingItems"></span>
+    </div>
+
+    <div id="mealSections"></div>
+
+    <div class="section-label">🌙 Tonight's Prep</div>
+    <div class="card">
+      <div class="card-title">📝 Prepare for tomorrow (2 mins!)</div>
+      <div id="prepList"></div>
+    </div>
+
+    <div class="tip-box" id="dayTip">
+      <strong>💡 Today's tip</strong>
+      <span id="tipText"></span>
+    </div>
+  </div>
+
+  <!-- WEEK PAGE -->
+  <div id="page-week" class="page">
+    <div class="week-tabs" id="weekTabs"></div>
+    <div id="weekDayContent"></div>
+  </div>
+
+  <!-- INVENTORY PAGE -->
+  <div id="page-inventory" class="page">
+    <div class="tip-box">
+      <strong>🛒 Shopping reminder</strong>
+      Mark items when you buy them. Items marked "Out" won't show in your meal plan.
+    </div>
+    <div class="card">
+      <div class="card-title">🥜 Dry Items (buy monthly)</div>
+      <div id="invDry"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🥗 Fresh Items (buy weekly)</div>
+      <div id="invFresh"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">💊 Supplements</div>
+      <div id="invSupp"></div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD PAGE -->
+  <div id="page-dashboard" class="page">
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-num" id="dashStreak" style="color:var(--orange)">0</div>
+        <div class="stat-label">🔥 Day Streak</div>
+        <div class="stat-sub">Keep it up!</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="dashTotal" style="color:var(--green)">0</div>
+        <div class="stat-label">✅ Days Tracked</div>
+        <div class="stat-sub">Since you started</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="dashAvg" style="color:var(--purple)">0%</div>
+        <div class="stat-label">📈 Avg Completion</div>
+        <div class="stat-sub">This week</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="dashToday" style="color:var(--green)">0%</div>
+        <div class="stat-label">☀️ Today</div>
+        <div class="stat-sub">Meals checked</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🧬 Nutrient Coverage Today</div>
+      <div style="margin-top:4px">
+        <div class="progress-row">
+          <div class="progress-label">Protein</div>
+          <div class="progress-bar"><div class="progress-fill" id="prog-protein" style="background:var(--green);width:0%"></div></div>
+          <div class="progress-val" id="pv-protein" style="color:var(--green)">0%</div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label">Iron</div>
+          <div class="progress-bar"><div class="progress-fill" id="prog-iron" style="background:var(--orange);width:0%"></div></div>
+          <div class="progress-val" id="pv-iron" style="color:var(--orange)">0%</div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label">Vitamin C</div>
+          <div class="progress-bar"><div class="progress-fill" id="prog-vitc" style="background:var(--purple);width:0%"></div></div>
+          <div class="progress-val" id="pv-vitc" style="color:var(--purple)">0%</div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label">Calcium</div>
+          <div class="progress-bar"><div class="progress-fill" id="prog-calcium" style="background:#e07b9a;width:0%"></div></div>
+          <div class="progress-val" id="pv-calcium" style="color:#e07b9a">0%</div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label">Healthy Fat</div>
+          <div class="progress-bar"><div class="progress-fill" id="prog-fat" style="background:var(--yellow);width:0%"></div></div>
+          <div class="progress-val" id="pv-fat" style="color:var(--yellow)">0%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📅 Last 7 Days</div>
+      <div id="weekHistory" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🌟 What this helps</div>
+      <div class="nutrient-grid">
+        <div class="nutrient-chip chip-green">💪 Muscle + Energy</div>
+        <div class="nutrient-chip chip-orange">✨ Skin Glow</div>
+        <div class="nutrient-chip chip-purple">💇 Hair Growth</div>
+        <div class="nutrient-chip chip-red">🩸 Iron Levels</div>
+        <div class="nutrient-chip chip-green">🦴 Bone Strength</div>
+        <div class="nutrient-chip chip-orange">🧠 Focus</div>
+      </div>
+      <div style="margin-top:12px;font-size:12px;color:var(--muted);line-height:1.6">
+        Expect more energy by <strong>Week 2</strong>, better skin by <strong>Week 3–4</strong>, stronger hair by <strong>Week 5–6</strong>. Consistency is key! 🌱
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="resetDay()">🔄 Reset Today's Checkboxes</button>
+  </div>
+
+</div>
+
+<script>
+// ========================
+// DATA
+// ========================
+
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DAY_NAMES = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+
+const INVENTORY_ITEMS = {
+  dry: [
+    { id:'oats', name:'Oats', emoji:'🌾', sub:'40g = 5 tbsp per day', monthly:'750g bag' },
+    { id:'almonds', name:'Almonds', emoji:'🌰', sub:'8 pieces daily, soak overnight', monthly:'250g/month' },
+    { id:'pumpkin_seeds', name:'Pumpkin Seeds', emoji:'🎃', sub:'1 tbsp daily', monthly:'150g/month' },
+    { id:'sunflower_seeds', name:'Sunflower Seeds', emoji:'🌻', sub:'1 tbsp daily', monthly:'150g/month' },
+    { id:'groundnuts', name:'Groundnuts (Peanuts)', emoji:'🥜', sub:'Small handful daily', monthly:'500g/month' },
+    { id:'soya', name:'Soya Chunks', emoji:'🧊', sub:'30g daily, soak in hot water', monthly:'500g/month' },
+    { id:'roasted_chana', name:'Roasted Chana', emoji:'🫘', sub:'1 small cup as snack', monthly:'500g/month' },
+    { id:'moong', name:'Whole Moong (for sprouts)', emoji:'🌿', sub:'Soak 3 tbsp every night', monthly:'250g/month' },
+  ],
+  fresh: [
+    { id:'paneer', name:'Paneer', emoji:'🧀', sub:'80–100g daily', weekly:'100–150g × 3 per week' },
+    { id:'banana', name:'Banana', emoji:'🍌', sub:'1–2 daily', weekly:'7–14 bananas/week' },
+    { id:'carrot', name:'Carrot', emoji:'🥕', sub:'1 medium daily', weekly:'7 carrots/week' },
+    { id:'beetroot', name:'Beetroot', emoji:'🫚', sub:'½ small daily', weekly:'3–4 per week' },
+  ],
+  supp: [
+    { id:'b12', name:'Vitamin B12 Tablet', emoji:'💊', sub:'Take every 2–3 days (₹80–150/month)', monthly:'1 strip' },
+    { id:'sunlight', name:'Morning Sunlight', emoji:'☀️', sub:'15–20 min on arms & face', monthly:'Free! Daily habit' },
+  ]
+};
+
+// 7-day meal plan (rotating)
+const MEAL_PLAN = [
+  { // Day 1 - Monday
+    day: 'Monday',
+    meals: [
+      { time: '🌅 Morning (7–8am)', items: [
+        { id:'d1_m1', name:'Soaked Oats', qty:'40g (5 tbsp) soaked overnight', emoji:'🌾', nutrients:['protein','fat'], needs:['oats'] },
+        { id:'d1_m2', name:'Banana', qty:'1 medium', emoji:'🍌', nutrients:['fat'], needs:['banana'] },
+        { id:'d1_m3', name:'Soaked Almonds', qty:'8 pieces (soaked overnight)', emoji:'🌰', nutrients:['protein','fat','calcium'], needs:['almonds'] },
+      ]},
+      { time: '🌤️ Mid-Morning (10–11am)', items: [
+        { id:'d1_m4', name:'Roasted Chana', qty:'½ cup (~30g)', emoji:'🫘', nutrients:['protein','iron'], needs:['roasted_chana'] },
+        { id:'d1_m5', name:'Carrot Sticks', qty:'1 medium carrot (eat raw)', emoji:'🥕', nutrients:['vitc'], needs:['carrot'] },
+      ]},
+      { time: '☀️ Afternoon (1–2pm)', items: [
+        { id:'d1_m6', name:'Raw Paneer', qty:'80–100g', emoji:'🧀', nutrients:['protein','calcium'], needs:['paneer'] },
+        { id:'d1_m7', name:'Beetroot', qty:'½ small (eat raw or grate)', emoji:'🫚', nutrients:['iron','vitc'], needs:['beetroot'] },
+      ]},
+      { time: '🌆 Evening (4–5pm)', items: [
+        { id:'d1_m8', name:'Groundnuts', qty:'Small handful (~20g)', emoji:'🥜', nutrients:['protein','fat'], needs:['groundnuts'] },
+        { id:'d1_m9', name:'Pumpkin Seeds', qty:'1 tbsp', emoji:'🎃', nutrients:['iron','fat'], needs:['pumpkin_seeds'] },
+        { id:'d1_m10', name:'Sunflower Seeds', qty:'1 tbsp', emoji:'🌻', nutrients:['fat','vitc'], needs:['sunflower_seeds'] },
+      ]},
+      { time: '🌙 Night (7–8pm)', items: [
+        { id:'d1_m11', name:'Sprouted Moong', qty:'4 tbsp (~60g)', emoji:'🌿', nutrients:['protein','iron'], needs:['moong'] },
+        { id:'d1_m12', name:'Soya Chunks', qty:'30g (soaked 10 min in hot water)', emoji:'🧊', note:'Hot water from kettle only!', nutrients:['protein','iron'], needs:['soya'] },
+      ]},
+    ],
+    tip: 'Eat carrot + beetroot with your moong — Vitamin C helps absorb iron better 💪',
+    prep: [
+      { text: 'Soak 5 tbsp oats in water (for tomorrow morning)', time: '2 min' },
+      { text: 'Soak 8 almonds in a small bowl of water', time: '1 min' },
+      { text: 'Soak 3 tbsp moong in a jar for sprouts', time: '1 min' },
+    ]
+  },
+  { // Day 2 - Tuesday
+    day: 'Tuesday',
+    meals: [
+      { time: '🌅 Morning (7–8am)', items: [
+        { id:'d2_m1', name:'Soaked Oats + Banana', qty:'40g oats + 1 banana mashed in', emoji:'🌾', nutrients:['protein','fat'], needs:['oats','banana'] },
+        { id:'d2_m2', name:'Soaked Almonds', qty:'8 pieces', emoji:'🌰', nutrients:['protein','fat','calcium'], needs:['almonds'] },
+      ]},
+      { time: '🌤️ Mid-Morning (10–11am)', items: [
+        { id:'d2_m3', name:'Sprouted Moong', qty:'4 tbsp (from last night)', emoji:'🌿', nutrients:['protein','iron'], needs:['moong'] },
+        { id:'d2_m4', name:'Carrot Sticks', qty:'1 medium', emoji:'🥕', nutrients:['vitc'], needs:['carrot'] },
+      ]},
+      { time: '☀️ Afternoon (1–2pm)', items: [
+        { id:'d2_m5', name:'Raw Paneer', qty:'80–100g with a pinch of salt', emoji:'🧀', nutrients:['protein','calcium'], needs:['paneer'] },
+        { id:'d2_m6', name:'Roasted Chana', qty:'½ cup', emoji:'🫘', nutrients:['protein','iron'], needs:['roasted_chana'] },
+      ]},
+      { time: '🌆 Evening (4–5pm)', items: [
+        { id:'d2_m7', name:'Groundnuts + Seeds Mix', qty:'Handful groundnuts + 1 tbsp each pumpkin & sunflower seeds', emoji:'🥜', nutrients:['protein','fat','iron'], needs:['groundnuts','pumpkin_seeds','sunflower_seeds'] },
+      ]},
+      { time: '🌙 Night (7–8pm)', items: [
+        { id:'d2_m8', name:'Soya Chunks', qty:'30g soaked in hot water', emoji:'🧊', note:'Add pinch of salt + black pepper', nutrients:['protein','iron'], needs:['soya'] },
+        { id:'d2_m9', name:'Beetroot', qty:'½ small (grated or sliced)', emoji:'🫚', nutrients:['iron','vitc'], needs:['beetroot'] },
+      ]},
+    ],
+    tip: 'Have your seeds as a single "trail mix" — easier than eating separately and just as nutritious 🌿',
+    prep: [
+      { text: 'Soak 5 tbsp oats in water', time: '2 min' },
+      { text: 'Soak 8 almonds', time: '1 min' },
+      { text: 'Soak 3 tbsp moong', time: '1 min' },
+    ]
+  },
+  { // Day 3 - Wednesday
+    day: 'Wednesday',
+    meals: [
+      { time: '🌅 Morning (7–8am)', items: [
+        { id:'d3_m1', name:'Soaked Oats', qty:'40g with banana sliced on top', emoji:'🌾', nutrients:['protein','fat'], needs:['oats','banana'] },
+        { id:'d3_m2', name:'Soaked Almonds', qty:'8 pieces', emoji:'🌰', nutrients:['protein','fat','calcium'], needs:['almonds'] },
+        { id:'d3_m3', name:'Pumpkin Seeds', qty:'1 tbsp (add to oats)', emoji:'🎃', nutrients:['iron','fat'], needs:['pumpkin_seeds'] },
+      ]},
+      { time: '🌤️ Mid-Morning (10–11am)', items: [
+        { id:'d3_m4', name:'Roasted Chana', qty:'½ cup', emoji:'🫘', nutrients:['protein','iron'], needs:['roasted_chana'] },
+        { id:'d3_m5', name:'Beetroot Slices', qty:'½ small', emoji:'🫚', nutrients:['iron','vitc'], needs:['beetroot'] },
+      ]},
+      { time: '☀️ Afternoon (1–2pm)', items: [
+        { id:'d3_m6', name:'Sprouted Moong', qty:'4 tbsp', emoji:'🌿', nutrients:['protein','iron'], needs:['moong'] },
+        { id:'d3_m7', name:'Carrot', qty:'1 medium (eat raw)', emoji:'🥕', nutrients:['vitc'], needs:['carrot'] },
+      ]},
+      { time: '🌆 Evening (4–5pm)', items: [
+        { id:'d3_m8', name:'Raw Paneer', qty:'80g', emoji:'🧀', nutrients:['protein','calcium'], needs:['paneer'] },
+        { id:'d3_m9', name:'Sunflower Seeds', qty:'1 tbsp', emoji:'🌻', nutrients:['fat'], needs:['sunflower_seeds'] },
+      ]},
+      { time: '🌙 Night (7–8pm)', items: [
+        { id:'d3_m10', name:'Soya Chunks', qty:'30g in hot water', emoji:'🧊', nutrients:['protein','iron'], needs:['soya'] },
+        { id:'d3_m11', name:'Groundnuts', qty:'Small handful', emoji:'🥜', nutrients:['protein','fat'], needs:['groundnuts'] },
+      ]},
+    ],
+    tip: 'Sunflower seeds are great for Vitamin E — add them to oats in the morning for glowing skin ✨',
+    prep: [
+      { text: 'Soak 5 tbsp oats in water', time: '2 min' },
+      { text: 'Soak 8 almonds', time: '1 min' },
+      { text: 'Soak 3 tbsp moong', time: '1 min' },
+    ]
+  },
+  { // Day 4 - Thursday
+    day: 'Thursday',
+    meals: [
+      { time: '🌅 Morning (7–8am)', items: [
+        { id:'d4_m1', name:'Soaked Oats + Banana', qty:'40g oats + 1 banana', emoji:'🌾', nutrients:['protein','fat'], needs:['oats','banana'] },
+        { id:'d4_m2', name:'Soaked Almonds', qty:'8 pieces', emoji:'🌰', nutrients:['protein','fat','calcium'], needs:['almonds'] },
+      ]},
+      { time: '🌤️ Mid-Morning (10–11am)', items: [
+        { id:'d4_m3', name:'Soya Chunks', qty:'30g soaked in hot water', emoji:'🧊', note:'Great high-protein mid-morning!', nutrients:['protein','iron'], needs:['soya'] },
+        { id:'d4_m4', name:'Carrot', qty:'1 medium', emoji:'🥕', nutrients:['vitc'], needs:['carrot'] },
+      ]},
+      { time: '☀️ Afternoon (1–2pm)', items: [
+        { id:'d4_m5', name:'Raw Paneer', qty:'100g', emoji:'🧀', nutrients:['protein','calcium'], needs:['paneer'] },
+        { id:'d4_m6', name:'Beetroot', qty:'½ small', emoji:'🫚', nutrients:['iron','vitc'], needs:['beetroot'] },
+      ]},
+      { time: '🌆 Evening (4–5pm)', items: [
+        { id:'d4_m7', name:'Roasted Chana', qty:'½ cup', emoji:'🫘', nutrients:['protein','iron'], needs:['roasted_chana'] },
+        { id:'d4_m8', name:'Seeds Mix', qty:'1 tbsp pumpkin + 1 tbsp sunflower', emoji:'🎃', nutrients:['iron','fat'], needs:['pumpkin_seeds','sunflower_seeds'] },
+      ]},
+      { time: '🌙 Night (7–8pm)', items: [
+        { id:'d4_m9', name:'Sprouted Moong', qty:'4 tbsp', emoji:'🌿', nutrients:['protein','iron'], needs:['moong'] },
+        { id:'d4_m10', name:'Groundnuts', qty:'Handful', emoji:'🥜', nutrients:['protein','fat'], needs:['groundnuts'] },
+      ]},
+    ],
+    tip: 'Protein tip: paneer + soya + moong together on the same day gives you the most complete amino acid profile 🏆',
+    prep: [
+      { text: 'Soak 5 tbsp oats in water', time: '2 min' },
+      { text: 'Soak 8 almonds', time: '1 min' },
+      { text: 'Soak 3 tbsp moong', time: '1 min' },
+    ]
+  },
+  { // Day 5 - Friday
+    day: 'Friday',
+    meals: [
+      { time: '🌅 Morning (7–8am)', items: [
+        { id:'d5_m1', name:'Soaked Oats', qty:'40g + pumpkin seeds stirred in', emoji:'🌾', nutrients:['protein','fat','iron'], needs:['oats','pumpkin_seeds'] },
+        { id:'d5_m2', name:'Soaked Almonds', qty:'8 pieces', emoji:'🌰', nutrients:['protein','fat','calcium'], needs:['almonds'] },
+        { id:'d5_m3', name:'Banana', qty:'1 medium', emoji:'🍌', nutrients:['fat'], needs:['banana'] },
+      ]},
+      { time: '🌤️ Mid-Morning (10–11am)', items: [
+        { id:'d5_m4', name:'Sprouted Moong', qty:'4 tbsp', emoji:'🌿', nutrients:['protein','iron'], needs:['moong'] },
+        { id:'d5_m5', name:'Beetroot', qty:'½ small (eat with moong)', emoji:'🫚', nutrients:['iron','vitc'], needs:['beetroot'] },
+      ]},
+      { time: '☀️ Afternoon (1–2pm)', items: [
+        { id:'d5_m6', name:'Raw Paneer', qty:'80g', emoji:'🧀', nutrients:['protein','calcium'], needs:['paneer'] },
+        { id:'d5_m7', name:'Roasted Chana', qty:'½ cup', emoji:'🫘', nutrients:['protein','iron'], needs:['roasted_chana'] },
+      ]},
+      { time: '🌆 Evening (4–5pm)', items: [
+        { id:'d5_m8', name:'Groundnuts + Sunflower Seeds', qty:'Handful peanuts + 1 tbsp seeds', emoji:'🥜', nutrients:['protein','fat'], needs:['groundnuts','sunflower_seeds'] },
+        { id:'d5_m9', name:'Carrot', qty:'1 medium (raw sticks)', emoji:'🥕', nutrients:['vitc'], needs:['carrot'] },
+      ]},
+      { time: '🌙 Night (7–8pm)', items: [
+        { id:'d5_m10', name:'Soya Chunks', qty:'30g soaked in hot water', emoji:'🧊', nutrients:['protein','iron'], needs:['soya'] },
+      ]},
+    ],
+    tip: 'Friday — end of week! Check your inventory and make a note of what to buy this weekend 🛒',
+    prep: [
+      { text: 'Soak 5 tbsp oats in water', time: '2 min' },
+      { text: 'Soak 8 almonds', time: '1 min' },
+      { text: 'Soak 3 tbsp moong', time: '1 min' },
+      { text: 'Check inventory — buy fresh items (paneer, banana, carrot, beetroot) this weekend', time: '5 min' },
+    ]
+  },
+  { // Day 6 - Saturday
+    day: 'Saturday',
+    meals: [
+      { time: '🌅 Morning (7–8am)', items: [
+        { id:'d6_m1', name:'Soaked Oats + Banana', qty:'40g oats + 1 banana + sunflower seeds', emoji:'🌾', nutrients:['protein','fat'], needs:['oats','banana','sunflower_seeds'] },
+        { id:'d6_m2', name:'Soaked Almonds', qty:'8 pieces', emoji:'🌰', nutrients:['protein','fat','calcium'], needs:['almonds'] },
+      ]},
+      { time: '🌤️ Mid-Morning (10–11am)', items: [
+        { id:'d6_m3', name:'Raw Paneer', qty:'80g — a great weekend treat!', emoji:'🧀', nutrients:['protein','calcium'], needs:['paneer'] },
+        { id:'d6_m4', name:'Carrot', qty:'1 medium', emoji:'🥕', nutrients:['vitc'], needs:['carrot'] },
+      ]},
+      { time: '☀️ Afternoon (1–2pm)', items: [
+        { id:'d6_m5', name:'Sprouted Moong', qty:'4 tbsp', emoji:'🌿', nutrients:['protein','iron'], needs:['moong'] },
+        { id:'d6_m6', name:'Soya Chunks', qty:'30g', emoji:'🧊', nutrients:['protein','iron'], needs:['soya'] },
+      ]},
+      { time: '🌆 Evening (4–5pm)', items: [
+        { id:'d6_m7', name:'Groundnuts', qty:'Handful', emoji:'🥜', nutrients:['protein','fat'], needs:['groundnuts'] },
+        { id:'d6_m8', name:'Pumpkin Seeds', qty:'1 tbsp', emoji:'🎃', nutrients:['iron','fat'], needs:['pumpkin_seeds'] },
+        { id:'d6_m9', name:'Beetroot Slices', qty:'½ small', emoji:'🫚', nutrients:['iron','vitc'], needs:['beetroot'] },
+      ]},
+      { time: '🌙 Night (7–8pm)', items: [
+        { id:'d6_m10', name:'Roasted Chana', qty:'½–1 cup', emoji:'🫘', nutrients:['protein','iron'], needs:['roasted_chana'] },
+        { id:'d6_m11', name:'Banana', qty:'1 (optional second one today)', emoji:'🍌', nutrients:['fat'], needs:['banana'] },
+      ]},
+    ],
+    tip: 'Weekend = restock day! Buy paneer, bananas, carrots, beetroot for the coming week 🛍️',
+    prep: [
+      { text: 'Soak 5 tbsp oats in water', time: '2 min' },
+      { text: 'Soak 8 almonds', time: '1 min' },
+      { text: 'Soak 3 tbsp moong', time: '1 min' },
+    ]
+  },
+  { // Day 7 - Sunday
+    day: 'Sunday',
+    meals: [
+      { time: '🌅 Morning (7–8am)', items: [
+        { id:'d7_m1', name:'Soaked Oats', qty:'40g + banana + almonds', emoji:'🌾', nutrients:['protein','fat'], needs:['oats','banana','almonds'] },
+        { id:'d7_m2', name:'Pumpkin + Sunflower Seeds', qty:'1 tbsp each, sprinkle on oats', emoji:'🎃', nutrients:['iron','fat'], needs:['pumpkin_seeds','sunflower_seeds'] },
+      ]},
+      { time: '🌤️ Mid-Morning (10–11am)', items: [
+        { id:'d7_m3', name:'Sprouted Moong', qty:'4 tbsp', emoji:'🌿', nutrients:['protein','iron'], needs:['moong'] },
+        { id:'d7_m4', name:'Roasted Chana', qty:'½ cup', emoji:'🫘', nutrients:['protein','iron'], needs:['roasted_chana'] },
+      ]},
+      { time: '☀️ Afternoon (1–2pm)', items: [
+        { id:'d7_m5', name:'Raw Paneer', qty:'100g', emoji:'🧀', nutrients:['protein','calcium'], needs:['paneer'] },
+        { id:'d7_m6', name:'Carrot + Beetroot', qty:'1 carrot + ½ beetroot', emoji:'🥕', nutrients:['vitc','iron'], needs:['carrot','beetroot'] },
+      ]},
+      { time: '🌆 Evening (4–5pm)', items: [
+        { id:'d7_m7', name:'Groundnuts', qty:'Handful', emoji:'🥜', nutrients:['protein','fat'], needs:['groundnuts'] },
+        { id:'d7_m8', name:'Banana', qty:'1 medium', emoji:'🍌', nutrients:['fat'], needs:['banana'] },
+      ]},
+      { time: '🌙 Night (7–8pm)', items: [
+        { id:'d7_m9', name:'Soya Chunks', qty:'30g', emoji:'🧊', nutrients:['protein','iron'], needs:['soya'] },
+        { id:'d7_m10', name:'Sunflower Seeds', qty:'1 tbsp', emoji:'🌻', nutrients:['fat'], needs:['sunflower_seeds'] },
+      ]},
+    ],
+    tip: 'Sunday reset: review how this week went, restock dry items if running low, and celebrate your consistency! 🎉',
+    prep: [
+      { text: 'Soak 5 tbsp oats in water', time: '2 min' },
+      { text: 'Soak 8 almonds', time: '1 min' },
+      { text: 'Soak 3 tbsp moong', time: '1 min' },
+      { text: 'Check dry goods — order if running low', time: '5 min' },
+    ]
+  },
+];
+
+// Nutrient weights per item
+const NUTRIENT_MAP = {
+  oats:           { protein:15, iron:10, fat:5, vitc:0, calcium:5 },
+  almonds:        { protein:10, iron:5, fat:15, vitc:0, calcium:10 },
+  pumpkin_seeds:  { protein:8, iron:15, fat:10, vitc:0, calcium:5 },
+  sunflower_seeds:{ protein:5, iron:8, fat:10, vitc:5, calcium:5 },
+  groundnuts:     { protein:12, iron:5, fat:15, vitc:0, calcium:3 },
+  soya:           { protein:20, iron:15, fat:5, vitc:0, calcium:5 },
+  roasted_chana:  { protein:12, iron:10, fat:3, vitc:0, calcium:5 },
+  moong:          { protein:10, iron:10, fat:2, vitc:5, calcium:5 },
+  paneer:         { protein:15, iron:3, fat:10, vitc:0, calcium:25 },
+  banana:         { protein:2, iron:3, fat:2, vitc:8, calcium:3 },
+  carrot:         { protein:1, iron:3, fat:0, vitc:15, calcium:3 },
+  beetroot:       { protein:2, iron:10, fat:0, vitc:10, calcium:3 },
+};
+
+// ========================
+// STATE
+// ========================
+
+function getState() {
+  try { return JSON.parse(localStorage.getItem('nutrition_state') || '{}'); } catch(e) { return {}; }
+}
+function saveState(s) {
+  localStorage.setItem('nutrition_state', JSON.stringify(s));
+}
+
+function getTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+}
+
+function getDayIndex() {
+  // 0=Mon, 1=Tue, ..., 6=Sun  (rotate based on current weekday)
+  return (new Date().getDay() + 6) % 7; // JS: 0=Sun, shift to Mon=0
+}
+
+// ========================
+// INVENTORY
+// ========================
+
+function getInventory() {
+  const s = getState();
+  if (!s.inventory) {
+    // Default all in stock
+    const inv = {};
+    ['dry','fresh','supp'].forEach(cat => {
+      INVENTORY_ITEMS[cat].forEach(item => { inv[item.id] = true; });
+    });
+    s.inventory = inv;
+    saveState(s);
+  }
+  return s.inventory;
+}
+
+function toggleInventory(id) {
+  const s = getState();
+  s.inventory = s.inventory || {};
+  s.inventory[id] = !s.inventory[id];
+  saveState(s);
+  renderInventory();
+  // Also update today if needed
+  renderToday();
+}
+
+function renderInventory() {
+  const inv = getInventory();
+  ['dry','fresh','supp'].forEach(cat => {
+    const el = document.getElementById('inv' + cat.charAt(0).toUpperCase() + cat.slice(1));
+    if (!el) return;
+    el.innerHTML = INVENTORY_ITEMS[cat].map(item => `
+      <div class="inv-item">
+        <div class="inv-emoji">${item.emoji}</div>
+        <div style="flex:1">
+          <div class="inv-name">${item.name}</div>
+          <div class="inv-sub">${item.sub}</div>
+          ${cat === 'dry' ? `<div class="inv-sub" style="color:var(--green)">Monthly: ${item.monthly}</div>` : ''}
+          ${cat === 'fresh' ? `<div class="inv-sub" style="color:var(--green)">Buy: ${item.weekly}</div>` : ''}
+        </div>
+        <div class="inv-toggle">
+          <button class="toggle-btn ${inv[item.id] ? 'in' : 'out'}" onclick="toggleInventory('${item.id}')">
+            ${inv[item.id] ? '✓ In Stock' : '✗ Out'}
+          </button>
+        </div>
+      </div>
+    `).join('');
+  });
+}
+
+// ========================
+// TODAY
+// ========================
+
+function getMealChecks() {
+  const s = getState();
+  const key = getTodayKey();
+  return s.mealChecks && s.mealChecks[key] ? s.mealChecks[key] : {};
+}
+
+function toggleMeal(itemId) {
+  const s = getState();
+  const key = getTodayKey();
+  if (!s.mealChecks) s.mealChecks = {};
+  if (!s.mealChecks[key]) s.mealChecks[key] = {};
+  s.mealChecks[key][itemId] = !s.mealChecks[key][itemId];
+  saveState(s);
+  renderToday();
+  renderDashboard();
+}
+
+function renderToday() {
+  const dayIdx = getDayIndex();
+  const plan = MEAL_PLAN[dayIdx];
+  const checks = getMealChecks();
+  const inv = getInventory();
+
+  // Count total / done
+  let total = 0, done = 0;
+  plan.meals.forEach(section => {
+    section.items.forEach(item => { total++; if(checks[item.id]) done++; });
+  });
+
+  // Missing items
+  const missingSet = new Set();
+  plan.meals.forEach(section => {
+    section.items.forEach(item => {
+      (item.needs||[]).forEach(n => { if(!inv[n]) missingSet.add(n); });
+    });
+  });
+  const missingEl = document.getElementById('missingWarning');
+  if (missingSet.size > 0) {
+    missingEl.style.display = 'block';
+    const names = [...missingSet].map(id => {
+      const allItems = [...INVENTORY_ITEMS.dry, ...INVENTORY_ITEMS.fresh, ...INVENTORY_ITEMS.supp];
+      const found = allItems.find(x => x.id === id);
+      return found ? found.name : id;
+    });
+    document.getElementById('missingItems').textContent = names.join(', ');
+  } else {
+    missingEl.style.display = 'none';
+  }
+
+  // Ring
+  const pct = total > 0 ? Math.round((done/total)*100) : 0;
+  const circ = 2 * Math.PI * 32;
+  document.getElementById('ringFill').setAttribute('stroke-dasharray', `${circ * pct/100} ${circ}`);
+  document.getElementById('ringPct').textContent = pct + '%';
+  document.getElementById('todayTitle').textContent = plan.day + "'s Plan";
+  document.getElementById('todaySubtitle').textContent = pct === 100 ? '🎉 All done! Amazing!' : `${done} of ${total} meals checked`;
+
+  // Sections
+  document.getElementById('mealSections').innerHTML = plan.meals.map(section => `
+    <div class="meal-section">
+      <div class="meal-section-header"><div class="meal-section-time">${section.time}</div></div>
+      <div class="card" style="margin-bottom:6px">
+        ${section.items.map(item => {
+          const outOfStock = (item.needs||[]).some(n => !inv[n]);
+          return `<div class="meal-item ${checks[item.id] ? 'done' : ''} ${outOfStock ? 'out-of-stock' : ''}" onclick="toggleMeal('${item.id}')" style="${outOfStock ? 'opacity:0.5' : ''}">
+            <div class="meal-check"></div>
+            <div class="meal-emoji">${item.emoji}</div>
+            <div class="meal-text">
+              <div class="meal-name">${item.name}${outOfStock ? ' <span style="color:var(--red);font-size:11px">⚠ Out of stock</span>' : ''}</div>
+              <div class="meal-qty">${item.qty}</div>
+              ${item.note ? `<div class="meal-note">💡 ${item.note}</div>` : ''}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  // Prep
+  document.getElementById('prepList').innerHTML = plan.prep.map(p => `
+    <div class="prep-item">
+      <div class="prep-dot"></div>
+      <div class="prep-text">${p.text}</div>
+      <div class="prep-time">⏱ ${p.time}</div>
+    </div>
+  `).join('');
+
+  // Tip
+  document.getElementById('tipText').textContent = plan.tip;
+
+  // Track completion for the day
+  trackDayCompletion(pct);
+}
+
+function trackDayCompletion(pct) {
+  const s = getState();
+  const key = getTodayKey();
+  if (!s.dayCompletion) s.dayCompletion = {};
+  s.dayCompletion[key] = pct;
+  saveState(s);
+  updateStreak();
+}
+
+// ========================
+// STREAK
+// ========================
+
+function updateStreak() {
+  const s = getState();
+  const history = s.dayCompletion || {};
+  let streak = 0;
+  const today = new Date();
+  for (let i = 0; i < 60; i++) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const key = `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+    if (history[key] && history[key] >= 50) { // At least 50% counts as a "good day"
+      streak++;
+    } else if (i > 0) {
+      break;
+    }
+  }
+  document.getElementById('streakCount').textContent = streak;
+  document.getElementById('dashStreak').textContent = streak;
+}
+
+// ========================
+// WEEK VIEW
+// ========================
+
+let activeWeekDay = getDayIndex();
+
+function renderWeekTabs() {
+  const today = getDayIndex();
+  document.getElementById('weekTabs').innerHTML = MEAL_PLAN.map((plan, i) => `
+    <button class="week-tab ${i === activeWeekDay ? 'active' : ''} ${i === today ? (i !== activeWeekDay ? 'today' : '') : ''}"
+      onclick="selectWeekDay(${i})">
+      ${plan.day.slice(0,3)} ${i === today ? '•' : ''}
+    </button>
+  `).join('');
+}
+
+function selectWeekDay(idx) {
+  activeWeekDay = idx;
+  renderWeekTabs();
+  renderWeekDay();
+}
+
+function renderWeekDay() {
+  const plan = MEAL_PLAN[activeWeekDay];
+  const todayIdx = getDayIndex();
+  const isToday = activeWeekDay === todayIdx;
+  const checks = isToday ? getMealChecks() : {};
+  const inv = getInventory();
+
+  document.getElementById('weekDayContent').innerHTML = `
+    <div class="tip-box"><strong>📋 ${plan.day}${isToday ? ' (Today)' : ''}</strong>${plan.tip}</div>
+    ${plan.meals.map(section => `
+      <div class="meal-section">
+        <div class="meal-section-header"><div class="meal-section-time">${section.time}</div></div>
+        <div class="card" style="margin-bottom:6px">
+          ${section.items.map(item => {
+            const outOfStock = (item.needs||[]).some(n => !inv[n]);
+            return `<div class="meal-item ${isToday && checks[item.id] ? 'done' : ''}" style="${outOfStock ? 'opacity:0.55' : ''}">
+              <div class="meal-check" style="${!isToday ? 'border-color:#ddd;cursor:default' : ''}"></div>
+              <div class="meal-emoji">${item.emoji}</div>
+              <div class="meal-text">
+                <div class="meal-name">${item.name}${outOfStock ? ' <span style="color:var(--red);font-size:11px">⚠ Out of stock</span>' : ''}</div>
+                <div class="meal-qty">${item.qty}</div>
+                ${item.note ? `<div class="meal-note">💡 ${item.note}</div>` : ''}
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    `).join('')}
+    <div class="section-label">🌙 Tonight's Prep</div>
+    <div class="card">
+      ${plan.prep.map(p => `
+        <div class="prep-item">
+          <div class="prep-dot"></div>
+          <div class="prep-text">${p.text}</div>
+          <div class="prep-time">⏱ ${p.time}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// ========================
+// DASHBOARD
+// ========================
+
+function renderDashboard() {
+  const s = getState();
+  const history = s.dayCompletion || {};
+  const today = new Date();
+
+  // Today pct
+  const todayKey = getTodayKey();
+  const todayPct = history[todayKey] || 0;
+  document.getElementById('dashToday').textContent = todayPct + '%';
+
+  // Total days tracked
+  const totalDays = Object.keys(history).length;
+  document.getElementById('dashTotal').textContent = totalDays;
+
+  // Avg this week
+  let weekSum = 0, weekCount = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const key = `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+    if (history[key] !== undefined) { weekSum += history[key]; weekCount++; }
+  }
+  document.getElementById('dashAvg').textContent = weekCount > 0 ? Math.round(weekSum/weekCount) + '%' : '0%';
+
+  // Nutrient coverage (based on today's checks)
+  const checks = getMealChecks();
+  const dayIdx = getDayIndex();
+  const plan = MEAL_PLAN[dayIdx];
+  const nutrients = { protein:0, iron:0, vitc:0, calcium:0, fat:0 };
+  const maxN = { protein:0, iron:0, vitc:0, calcium:0, fat:0 };
+
+  plan.meals.forEach(section => {
+    section.items.forEach(item => {
+      (item.needs||[]).forEach(needId => {
+        const nm = NUTRIENT_MAP[needId];
+        if (!nm) return;
+        Object.keys(nutrients).forEach(k => { maxN[k] += (nm[k]||0); });
+        if (checks[item.id]) {
+          Object.keys(nutrients).forEach(k => { nutrients[k] += (nm[k]||0); });
+        }
+      });
+    });
+  });
+
+  const labels = ['protein','iron','vitc','calcium','fat'];
+  const pv_ids = ['pv-protein','pv-iron','pv-vitc','pv-calcium','pv-fat'];
+  labels.forEach((k, i) => {
+    const pct = maxN[k] > 0 ? Math.min(100, Math.round((nutrients[k]/maxN[k])*100)) : 0;
+    document.getElementById('prog-'+k).style.width = pct + '%';
+    document.getElementById(pv_ids[i]).textContent = pct + '%';
+  });
+
+  // Last 7 days history
+  const histEl = document.getElementById('weekHistory');
+  let histHTML = '';
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const key = `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+    const pct = history[key];
+    const dayName = DAY_NAMES[(d.getDay()+6)%7];
+    const isToday = i === 0;
+    let color = 'var(--border)';
+    let emoji = '○';
+    if (pct !== undefined) {
+      if (pct >= 80) { color = 'var(--green)'; emoji = '●'; }
+      else if (pct >= 50) { color = 'var(--yellow)'; emoji = '◑'; }
+      else { color = 'var(--red)'; emoji = '◔'; }
+    }
+    histHTML += `
+      <div style="text-align:center;${isToday ? 'font-weight:700' : ''}">
+        <div style="font-size:22px;color:${color}">${emoji}</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:2px">${dayName}</div>
+        ${pct !== undefined ? `<div style="font-size:10px;font-weight:700;color:${color}">${pct}%</div>` : '<div style="font-size:10px;color:var(--border)">–</div>'}
+      </div>
+    `;
+  }
+  histEl.innerHTML = histHTML;
+
+  updateStreak();
+}
+
+// ========================
+// NAVIGATION
+// ========================
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  const navBtns = document.querySelectorAll('.nav-btn');
+  const idx = ['today','week','inventory','dashboard'].indexOf(name);
+  if (idx >= 0) navBtns[idx].classList.add('active');
+
+  if (name === 'week') { renderWeekTabs(); renderWeekDay(); }
+  if (name === 'inventory') renderInventory();
+  if (name === 'dashboard') renderDashboard();
+}
+
+function resetDay() {
+  if (!confirm('Reset all of today\'s checkboxes?')) return;
+  const s = getState();
+  const key = getTodayKey();
+  if (s.mealChecks) delete s.mealChecks[key];
+  if (s.dayCompletion) delete s.dayCompletion[key];
+  saveState(s);
+  renderToday();
+  renderDashboard();
+}
+
+// ========================
+// INIT
+// ========================
+
+// ========================
+// WATER TRACKING
+// ========================
+function getWaterCount() {
+  const s = getState();
+  const key = getTodayKey();
+  return s.water && s.water[key] ? s.water[key] : 0;
+}
+
+function setWater(count) {
+  const s = getState();
+  const key = getTodayKey();
+  if (!s.water) s.water = {};
+  s.water[key] = count;
+  saveState(s);
+  renderWater();
+}
+
+function renderWater() {
+  const count = getWaterCount();
+  const row = document.getElementById('glassRow');
+  if (!row) return;
+  let html = '';
+  for (let i = 1; i <= 8; i++) {
+    html += `<span class="glass ${i <= count ? 'filled' : ''}" onclick="setWater(${i})" title="${i * 250}ml">💧</span>`;
+  }
+  row.innerHTML = html;
+  document.getElementById('waterLabel').textContent = `${count} / 8 glasses (${count * 250}ml / 2000ml)`;
+  document.getElementById('waterLabel').style.color = count >= 8 ? 'var(--green)' : '#0369a1';
+}
+
+// ========================
+// WELLNESS TRACKING
+// ========================
+function getWellness() {
+  const s = getState();
+  const key = getTodayKey();
+  return s.wellness && s.wellness[key] ? s.wellness[key] : {};
+}
+
+function toggleWellness(id) {
+  const s = getState();
+  const key = getTodayKey();
+  if (!s.wellness) s.wellness = {};
+  if (!s.wellness[key]) s.wellness[key] = {};
+  s.wellness[key][id] = !s.wellness[key][id];
+  saveState(s);
+  renderWellness();
+}
+
+function renderWellness() {
+  const w = getWellness();
+  ['walk','meditation','sunlight'].forEach(id => {
+    const itemEl = document.getElementById('wi-' + id);
+    const checkEl = document.getElementById('wc-' + id);
+    if (!itemEl || !checkEl) return;
+    if (w[id]) {
+      itemEl.classList.add('done');
+      checkEl.textContent = '✓';
+    } else {
+      itemEl.classList.remove('done');
+      checkEl.textContent = '';
+    }
+  });
+}
+
+function init() {
+  const now = new Date();
+  document.getElementById('headerDay').textContent = now.getDate();
+  document.getElementById('headerMonth').textContent = MONTHS[now.getMonth()] + ' ' + now.getFullYear();
+  renderToday();
+  renderDashboard();
+  renderWater();
+  renderWellness();
+}
+
+init();
+</script>
+</body>
+</html>

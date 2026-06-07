@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Monika's Finance Tracker</title>
+<style>
+:root {
+  --blue:#2563eb; --blue-l:#eff6ff;
+  --green:#16a34a; --green-l:#f0fdf4;
+  --orange:#ea580c; --orange-l:#fff7ed;
+  --red:#dc2626; --red-l:#fef2f2;
+  --purple:#7c3aed; --purple-l:#f5f3ff;
+  --yellow:#ca8a04; --yellow-l:#fefce8;
+  --pink:#db2777; --pink-l:#fdf2f8;
+  --teal:#0d9488; --teal-l:#f0fdfa;
+  --slate:#64748b; --slate-l:#f8fafc;
+  --bg:#f1f5f9; --card:#fff; --text:#0f172a;
+  --muted:#64748b; --border:#e2e8f0;
+  --radius:16px; --shadow:0 2px 16px rgba(0,0,0,0.07);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* ── HEADER ── */
+.hdr{background:linear-gradient(135deg,#1e40af,#1e3a8a);color:#fff;padding:18px 16px 62px;position:relative;}
+.hdr h1{font-size:21px;font-weight:800;}
+.hdr-sub{font-size:12px;opacity:.75;margin-top:2px;}
+.month-nav{display:flex;align-items:center;gap:10px;margin-top:12px;}
+.mnav-btn{background:rgba(255,255,255,.2);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;}
+.mnav-btn:hover{background:rgba(255,255,255,.35);}
+.month-lbl{font-size:17px;font-weight:700;}
+
+.income-bar{position:absolute;bottom:-26px;left:16px;right:16px;background:#fff;border-radius:14px;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;box-shadow:var(--shadow);}
+.ib-left{font-size:12px;color:var(--muted);font-weight:500;}
+.ib-amt{font-size:22px;font-weight:800;color:var(--green);}
+.ib-remain{font-size:11px;font-weight:600;}
+
+/* ── NAV ── */
+.nav{display:flex;background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.05);}
+.nav-btn{flex:1;padding:11px 4px 9px;border:none;background:none;cursor:pointer;font-size:10px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:500;}
+.nav-btn .ico{font-size:18px;}
+.nav-btn.active{color:var(--blue);}
+.nav-btn.active::after{content:'';display:block;width:26px;height:3px;background:var(--blue);border-radius:2px;margin-top:3px;}
+
+/* ── CONTENT ── */
+.content{padding:40px 14px 120px;max-width:600px;margin:0 auto;}
+.page{display:none;}
+.page.active{display:block;}
+
+/* ── CARDS ── */
+.card{background:var(--card);border-radius:var(--radius);padding:15px;box-shadow:var(--shadow);margin-bottom:12px;}
+.card-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:11px;}
+.sec-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:16px 0 7px;}
+
+/* ── SUMMARY BOXES ── */
+.sum-row{display:flex;gap:9px;margin-bottom:12px;}
+.sum-box{flex:1;background:var(--card);border-radius:13px;padding:13px 10px;box-shadow:var(--shadow);text-align:center;}
+.sum-num{font-size:18px;font-weight:800;line-height:1.1;}
+.sum-lbl{font-size:10px;color:var(--muted);margin-top:3px;font-weight:500;}
+
+/* ── TRANSACTION LIST ── */
+.txn-item{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--border);}
+.txn-item:last-child{border-bottom:none;}
+.txn-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.txn-body{flex:1;min-width:0;}
+.txn-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.txn-cat{font-size:11px;color:var(--muted);margin-top:1px;}
+.txn-amt{font-size:15px;font-weight:800;color:var(--red);flex-shrink:0;}
+.txn-time{font-size:10px;color:var(--muted);flex-shrink:0;}
+.txn-del{font-size:16px;color:var(--muted);cursor:pointer;padding:4px;flex-shrink:0;opacity:.5;}
+.txn-del:hover{opacity:1;color:var(--red);}
+.empty-state{text-align:center;padding:28px 16px;color:var(--muted);font-size:13px;}
+.empty-state .big{font-size:36px;margin-bottom:8px;}
+
+/* ── FIXED PAYMENTS ── */
+.fixed-item{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;}
+.fixed-item:last-child{border-bottom:none;}
+.fixed-check{width:24px;height:24px;border:2px solid var(--border);border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s;font-size:13px;}
+.fixed-item.paid .fixed-check{background:var(--green);border-color:var(--green);color:#fff;}
+.fixed-item.paid .fixed-name{text-decoration:line-through;opacity:.6;}
+.fixed-emoji{font-size:22px;flex-shrink:0;}
+.fixed-name{flex:1;font-size:14px;font-weight:600;}
+.fixed-amt{font-size:14px;font-weight:700;color:var(--blue);}
+
+/* ── CATEGORY PROGRESS ── */
+.cat-prog{margin-bottom:14px;}
+.cat-prog-hdr{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+.cat-prog-ico{font-size:20px;}
+.cat-prog-name{font-size:13px;font-weight:700;flex:1;}
+.cat-prog-nums{font-size:12px;font-weight:600;color:var(--muted);}
+.cat-prog-nums span{font-weight:800;color:var(--text);}
+.prog-bar{height:9px;background:var(--border);border-radius:4px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:4px;transition:width .4s;}
+.budget-badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:800;padding:2px 7px;border-radius:20px;margin-left:6px;vertical-align:middle;}
+.badge-over{background:#fef2f2;color:#dc2626;border:1px solid #fca5a5;}
+.badge-near{background:#fffbeb;color:#ca8a04;border:1px solid #fde68a;}
+.badge-ok{background:#f0fdf4;color:#16a34a;border:1px solid #86efac;}
+.budget-reached-banner{background:#fef2f2;border:1.5px solid #fca5a5;border-radius:10px;padding:8px 12px;margin-top:7px;font-size:12px;font-weight:700;color:#dc2626;display:flex;align-items:center;gap:6px;}
+.budget-edit-row{display:flex;align-items:center;gap:6px;margin-top:6px;}
+.budget-edit-lbl{font-size:11px;color:var(--muted);}
+.budget-edit-input{width:100px;border:1.5px solid var(--border);border-radius:7px;padding:4px 8px;font-size:12px;font-weight:700;outline:none;}
+.budget-edit-input:focus{border-color:var(--blue);}
+.over-alert-bar{background:#fef2f2;border-left:4px solid #dc2626;border-radius:10px;padding:10px 13px;margin-bottom:12px;font-size:13px;color:#7f1d1d;}
+.over-alert-bar strong{display:block;margin-bottom:3px;}
+
+/* ── SAVINGS CARDS ── */
+.sav-card{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:10px;}
+.sav-hdr{display:flex;align-items:center;gap:10px;margin-bottom:11px;}
+.sav-ico{font-size:30px;}
+.sav-title{font-size:15px;font-weight:700;flex:1;}
+.sav-total{font-size:22px;font-weight:800;}
+.sav-bar{height:10px;background:var(--border);border-radius:5px;overflow:hidden;margin-bottom:7px;}
+.sav-fill{height:100%;border-radius:5px;transition:width .5s;}
+.sav-meta{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);}
+.sav-detail{font-size:12px;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px solid var(--border);}
+.goal-row{display:flex;align-items:center;gap:8px;margin-top:9px;}
+.goal-lbl{font-size:12px;color:var(--muted);}
+.goal-input{flex:1;border:1.5px solid var(--border);border-radius:8px;padding:7px 10px;font-size:13px;font-weight:600;outline:none;}
+.goal-input:focus{border-color:var(--blue);}
+
+/* ── DAY HISTORY (month view) ── */
+.day-group{margin-bottom:10px;}
+.day-group-hdr{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;background:var(--blue-l);border-radius:8px;margin-bottom:3px;cursor:pointer;}
+.day-group-date{font-size:12px;font-weight:700;color:var(--blue);}
+.day-group-total{font-size:12px;font-weight:700;color:var(--red);}
+.day-group-txns{background:var(--card);border-radius:10px;padding:0 12px;box-shadow:var(--shadow);overflow:hidden;max-height:0;transition:max-height .3s ease;}
+.day-group-txns.open{max-height:500px;}
+
+/* ── FAB ── */
+.fab{position:fixed;bottom:24px;right:20px;z-index:200;width:58px;height:58px;border-radius:50%;background:var(--blue);color:#fff;border:none;font-size:28px;cursor:pointer;box-shadow:0 4px 20px rgba(37,99,235,.45);display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.fab:hover{background:#1d4ed8;transform:scale(1.07);}
+
+/* ── MODAL ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:300;align-items:flex-end;}
+.modal-overlay.open{display:flex;}
+.modal{background:#fff;border-radius:24px 24px 0 0;padding:24px 18px 36px;width:100%;max-width:560px;margin:0 auto;box-shadow:0 -4px 40px rgba(0,0,0,.15);animation:slideUp .28s ease;}
+@keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+.modal-title{font-size:18px;font-weight:800;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;}
+.modal-close{background:var(--border);border:none;border-radius:50%;width:30px;height:30px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;}
+.amt-input{width:100%;border:2.5px solid var(--blue);border-radius:14px;padding:14px 16px;font-size:28px;font-weight:800;outline:none;text-align:center;margin-bottom:14px;color:var(--text);}
+.desc-input{width:100%;border:1.5px solid var(--border);border-radius:12px;padding:11px 14px;font-size:15px;outline:none;margin-bottom:16px;}
+.desc-input:focus{border-color:var(--blue);}
+.cat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px;}
+.cat-btn{padding:10px 4px;border-radius:12px;border:2px solid var(--border);background:#fff;cursor:pointer;text-align:center;transition:all .18s;}
+.cat-btn.sel{border-color:currentColor;background:currentColor;}
+.cat-btn.sel .cat-btn-lbl{color:#fff;}
+.cat-btn-ico{font-size:22px;display:block;margin-bottom:3px;}
+.cat-btn-lbl{font-size:10px;font-weight:700;color:var(--muted);}
+.save-btn{width:100%;padding:15px;background:var(--blue);color:#fff;border:none;border-radius:14px;font-size:16px;font-weight:700;cursor:pointer;}
+.save-btn:hover{background:#1d4ed8;}
+.save-btn:disabled{opacity:.4;cursor:not-allowed;}
+
+/* ── HISTORY ── */
+.hist-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--border);}
+.hist-row:last-child{border-bottom:none;}
+.hist-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.hist-body{flex:1;}
+.hist-month{font-size:14px;font-weight:700;}
+.hist-sub{font-size:11px;color:var(--muted);}
+.hist-right{text-align:right;}
+.hist-saved{font-size:14px;font-weight:800;color:var(--green);}
+.hist-spent{font-size:11px;color:var(--muted);}
+
+@media(min-width:480px){.content{padding:40px 20px 120px;}}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <h1>💰 Monika's Finances</h1>
+  <div class="hdr-sub">Track every rupee · grow every goal</div>
+  <div class="month-nav">
+    <button class="mnav-btn" onclick="changeMonth(-1)">‹</button>
+    <div class="month-lbl" id="monthLbl">June 2026</div>
+    <button class="mnav-btn" onclick="changeMonth(1)">›</button>
+  </div>
+  <div class="income-bar">
+    <div>
+      <div class="ib-left">Monthly Income</div>
+      <div class="ib-amt">₹63,500</div>
+    </div>
+    <div style="text-align:right">
+      <div class="ib-remain" id="ibRemain" style="color:var(--green)">Loading…</div>
+      <div style="font-size:10px;color:var(--muted)">this month</div>
+    </div>
+  </div>
+</div>
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="showPage('today')"><span class="ico">☀️</span>Today</button>
+  <button class="nav-btn" onclick="showPage('month')"><span class="ico">📊</span>Month</button>
+  <button class="nav-btn" onclick="showPage('savings')"><span class="ico">🏦</span>Savings</button>
+</nav>
+
+<div class="content">
+
+  <!-- TODAY -->
+  <div id="page-today" class="page active">
+    <div class="sum-row">
+      <div class="sum-box">
+        <div class="sum-num" id="todaySpent" style="color:var(--red)">₹0</div>
+        <div class="sum-lbl">Spent Today</div>
+      </div>
+      <div class="sum-box">
+        <div class="sum-num" id="monthSpent" style="color:var(--orange)">₹0</div>
+        <div class="sum-lbl">Month Total</div>
+      </div>
+      <div class="sum-box">
+        <div class="sum-num" id="monthLeft" style="color:var(--green)">₹0</div>
+        <div class="sum-lbl">Left to Spend</div>
+      </div>
+    </div>
+
+    <div id="overBudgetAlert" style="display:none"></div>
+
+    <div class="sec-label">✅ Fixed Monthly Payments</div>
+    <div class="card">
+      <div id="fixedList"></div>
+    </div>
+
+    <div class="sec-label">📊 This Month by Category</div>
+    <div class="card" id="todayCatSummary"></div>
+
+    <div class="sec-label">🧾 Today's Transactions</div>
+    <div class="card" id="todayTxnCard">
+      <div class="empty-state"><div class="big">💸</div>No payments yet today.<br>Tap <strong>+</strong> to log one!</div>
+    </div>
+  </div>
+
+  <!-- MONTH -->
+  <div id="page-month" class="page">
+    <div class="sec-label">📈 Budget vs Spending</div>
+    <div class="card" id="catProgList"></div>
+
+    <div class="sec-label">🗓️ Daily Breakdown</div>
+    <div id="dayGroups"></div>
+  </div>
+
+  <!-- SAVINGS -->
+  <div id="page-savings" class="page">
+    <div id="savingsList"></div>
+  </div>
+
+
+</div>
+
+<!-- FAB -->
+<button class="fab" onclick="openModal()">+</button>
+
+<!-- ADD PAYMENT MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-title">
+      Add Payment
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <input class="amt-input" id="amtInput" type="number" inputmode="numeric" placeholder="₹ Amount" />
+    <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px">Item name / description</div>
+    <input class="desc-input" id="descInput" type="text" placeholder="e.g. Paneer, Doctor visit, Movie ticket…" />
+    <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px">Category</div>
+    <div class="cat-grid" id="catGrid"></div>
+    <button class="save-btn" id="saveBtn" onclick="saveTransaction()">Save Payment</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════
+//  DATA
+// ══════════════════════════════════
+const INCOME = 63500;
+const MONTHS_LIST = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+const CATS = [
+  { id:'rent',      name:'Rent',       emoji:'🏠', budget:9000,  color:'#2563eb', fixed:true },
+  { id:'gold',      name:'Gold',       emoji:'🪙', budget:20000, color:'#ca8a04', fixed:true,  isSav:true },
+  { id:'grow',      name:'Grow',       emoji:'📈', budget:3000,  color:'#7c3aed', fixed:true,  isSav:true },
+  { id:'carSav',    name:'Car Savings',emoji:'🚗', budget:25000, color:'#0d9488', fixed:true,  isSav:true },
+  { id:'foodHealthy', name:'Healthy Food', emoji:'🥗', budget:4000, color:'#16a34a', fixed:false },
+  { id:'foodJunk',    name:'Junk Food',    emoji:'🍔', budget:1000, color:'#f97316', fixed:false },
+  { id:'shopping',  name:'Shopping',   emoji:'🛍️', budget:2000,  color:'#db2777', fixed:false },
+  { id:'travel',       name:'Travel',       emoji:'✈️', budget:500,  color:'#ea580c', fixed:false },
+  { id:'medical',      name:'Medical',      emoji:'🏥', budget:1000, color:'#dc2626', fixed:false },
+  { id:'entertainment',name:'Entertainment',emoji:'🎬', budget:500,  color:'#8b5cf6', fixed:false },
+];
+const FIXED_CATS = CATS.filter(c=>c.fixed);
+const VAR_CATS   = CATS.filter(c=>!c.fixed);
+
+const SAV_DEFS = [
+  { id:'carSav', name:'Car Fund',      emoji:'🚗', monthly:25000, color:'#0d9488', defaultGoal:700000, baseKey:'carBase',  defaultBase:120000 },
+  { id:'gold',   name:'Gold Savings',  emoji:'🪙', monthly:20000, color:'#ca8a04', defaultGoal:500000, baseKey:'goldBase', defaultBase:0 },
+  { id:'grow',   name:'Grow Portfolio',emoji:'📈', monthly:3000,  color:'#7c3aed', defaultGoal:100000, baseKey:'growBase', defaultBase:0 },
+  { id:'travel', name:'Other Savings', emoji:'💼', monthly:0, color:'#ea580c', defaultGoal:50000,  baseKey:'travelBase', defaultBase:0, variable:true },
+  { id:'trip',   name:'Trip Savings',  emoji:'🌏', monthly:0, color:'#0ea5e9', defaultGoal:30000,  baseKey:'tripBase',   defaultBase:0, variable:true },
+];
+
+// ══════════════════════════════════
+//  BUDGET HELPERS
+// ══════════════════════════════════
+function getCatBudget(catId){
+  const s=gs();
+  const custom = s.customBudgets && s.customBudgets[catId];
+  if(custom !== undefined) return custom;
+  const cat = CATS.find(c=>c.id===catId);
+  return cat ? cat.budget : 0;
+}
+function setCatBudget(catId, val){
+  const s=gs();
+  if(!s.customBudgets) s.customBudgets={};
+  s.customBudgets[catId] = parseFloat(val)||0;
+  ss(s);
+  renderAll();
+}
+
+// ══════════════════════════════════
+//  STATE
+// ══════════════════════════════════
+function gs(){ try{ return JSON.parse(localStorage.getItem('fin2')||'{}'); }catch(e){return{};} }
+function ss(s){ localStorage.setItem('fin2',JSON.stringify(s)); }
+
+function dayKey(d){ return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
+function monthKey(d){ return `${d.getFullYear()}-${d.getMonth()+1}`; }
+
+let currentDate = new Date();
+let selectedCat = null;
+
+// ══════════════════════════════════
+//  MODAL
+// ══════════════════════════════════
+function openModal(){
+  selectedCat = null;
+  document.getElementById('amtInput').value = '';
+  document.getElementById('descInput').value = '';
+  renderCatGrid();
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(()=>document.getElementById('amtInput').focus(),100);
+}
+function closeModal(){ document.getElementById('modalOverlay').classList.remove('open'); }
+function closeModalOutside(e){ if(e.target===document.getElementById('modalOverlay')) closeModal(); }
+
+function renderCatGrid(){
+  document.getElementById('catGrid').innerHTML = VAR_CATS.map(c=>`
+    <button class="cat-btn ${selectedCat===c.id?'sel':''}"
+      style="${selectedCat===c.id?`color:${c.color};`:`color:${c.color};`}"
+      onclick="selectCat('${c.id}')">
+      <span class="cat-btn-ico">${c.emoji}</span>
+      <span class="cat-btn-lbl" style="${selectedCat===c.id?'color:#fff':''}">${c.name}</span>
+    </button>
+  `).join('');
+}
+
+function selectCat(id){
+  selectedCat = id;
+  // manually update buttons without re-rendering whole modal
+  document.querySelectorAll('.cat-btn').forEach((btn,i)=>{
+    const c = VAR_CATS[i];
+    if(c.id===id){
+      btn.style.background = c.color;
+      btn.style.borderColor = c.color;
+      btn.querySelector('.cat-btn-lbl').style.color = '#fff';
+    } else {
+      btn.style.background = '#fff';
+      btn.style.borderColor = 'var(--border)';
+      btn.querySelector('.cat-btn-lbl').style.color = 'var(--muted)';
+    }
+  });
+}
+
+function saveTransaction(){
+  const amt = parseFloat(document.getElementById('amtInput').value);
+  const desc = document.getElementById('descInput').value.trim() || 'Payment';
+  if(!amt || amt<=0){ alert('Enter a valid amount!'); return; }
+  if(!selectedCat){ alert('Pick a category!'); return; }
+
+  const s = gs();
+  if(!s.txns) s.txns={};
+  const key = dayKey(new Date());
+  if(!s.txns[key]) s.txns[key]=[];
+  s.txns[key].push({
+    id: Date.now()+'',
+    amount: amt,
+    category: selectedCat,
+    description: desc,
+    time: new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})
+  });
+  ss(s);
+  closeModal();
+  renderAll();
+}
+
+function deleteTxn(dayK, id){
+  if(!confirm('Delete this transaction?')) return;
+  const s = gs();
+  if(s.txns && s.txns[dayK]){
+    s.txns[dayK] = s.txns[dayK].filter(t=>t.id!==id);
+    ss(s);
+    renderAll();
+  }
+}
+
+// ══════════════════════════════════
+//  FIXED PAYMENTS
+// ══════════════════════════════════
+function toggleFixed(catId){
+  const s = gs();
+  const mk = monthKey(currentDate);
+  if(!s.fixed) s.fixed={};
+  if(!s.fixed[mk]) s.fixed[mk]={};
+  s.fixed[mk][catId] = !s.fixed[mk][catId];
+  ss(s);
+  renderAll();
+}
+
+// ══════════════════════════════════
+//  RENDER HELPERS
+// ══════════════════════════════════
+function fmt(n){ return '₹'+Math.round(n).toLocaleString('en-IN'); }
+
+function getCat(id){ return CATS.find(c=>c.id===id)||{name:'Other',emoji:'💰',color:'#64748b'}; }
+
+function getMonthTxns(d){
+  const s = gs();
+  if(!s.txns) return [];
+  const yr=d.getFullYear(), mo=d.getMonth()+1;
+  return Object.entries(s.txns)
+    .filter(([k])=>{ const[y,m]=k.split('-'); return +y===yr && +m===mo; })
+    .flatMap(([k,arr])=>arr.map(t=>({...t,dayKey:k})));
+}
+
+function getMonthSpentByCat(d){
+  const txns = getMonthTxns(d);
+  const s = gs();
+  const mk = monthKey(d);
+  const fixed = s.fixed && s.fixed[mk] ? s.fixed[mk] : {};
+  const totals = {};
+  CATS.forEach(c=>{ totals[c.id]=0; });
+  // Add fixed payments as their full budget when marked paid
+  FIXED_CATS.forEach(c=>{ if(fixed[c.id]) totals[c.id]+=c.budget; });
+  // Add variable transactions
+  txns.forEach(t=>{ totals[t.category]=(totals[t.category]||0)+t.amount; });
+  return totals;
+}
+
+// ══════════════════════════════════
+//  RENDER TODAY
+// ══════════════════════════════════
+function renderToday(){
+  const s = gs();
+  const today = new Date();
+  const todayK = dayKey(today);
+  const mk = monthKey(currentDate);
+  const fixed = s.fixed && s.fixed[mk] ? s.fixed[mk] : {};
+  const todayTxns = (s.txns && s.txns[todayK]) || [];
+
+  // Totals
+  const todayAmt = todayTxns.reduce((sum,t)=>sum+t.amount,0);
+  const monthTotals = getMonthSpentByCat(currentDate);
+  const monthAmt = Object.values(monthTotals).reduce((a,b)=>a+b,0);
+  // left to spend = income - all fixed - variable budget
+  const variableBudget = CATS.filter(c=>!c.fixed).reduce((s,c)=>s+c.budget,0); // 7000
+  const fixedTotal = FIXED_CATS.reduce((s,c)=>s+c.budget,0); // 57000
+  const spendableMonthly = INCOME - fixedTotal; // 6500
+  const variableSpent = VAR_CATS.reduce((s,c)=>s+(monthTotals[c.id]||0),0);
+  const left = spendableMonthly - variableSpent;
+
+  document.getElementById('todaySpent').textContent = fmt(todayAmt);
+  document.getElementById('monthSpent').textContent = fmt(monthAmt);
+  document.getElementById('monthLeft').textContent = fmt(Math.abs(left));
+  document.getElementById('monthLeft').style.color = left>=0?'var(--green)':'var(--red)';
+  document.getElementById('ibRemain').textContent = left>=0 ? `${fmt(left)} left` : `${fmt(Math.abs(left))} over!`;
+  document.getElementById('ibRemain').style.color = left>=0?'var(--green)':'var(--red)';
+
+  // Over-budget alert for variable categories
+  const overCats = VAR_CATS.filter(c=>{
+    const budget = getCatBudget(c.id);
+    return budget>0 && (monthTotals[c.id]||0)>budget;
+  });
+  const alertEl = document.getElementById('overBudgetAlert');
+  if(overCats.length>0){
+    alertEl.style.display='block';
+    alertEl.innerHTML=`<div class="over-alert-bar"><strong>🔴 Budget exceeded this month</strong>${overCats.map(c=>{
+      const spent=monthTotals[c.id]||0;const budget=getCatBudget(c.id);
+      return `${c.emoji} ${c.name}: ${fmt(spent)} / ${fmt(budget)} (+${fmt(spent-budget)} over)`;
+    }).join(' · ')}</div>`;
+  } else {
+    alertEl.style.display='none';
+  }
+
+  // Category summary for today page
+  const catSummaryEl = document.getElementById('todayCatSummary');
+  const activeCats = VAR_CATS.filter(c=>(monthTotals[c.id]||0)>0);
+  if(activeCats.length===0){
+    catSummaryEl.innerHTML='<div style="color:var(--muted);font-size:13px;text-align:center;padding:12px 0">No spending logged this month yet.</div>';
+  } else {
+    const maxSpent = Math.max(...activeCats.map(c=>monthTotals[c.id]||0));
+    catSummaryEl.innerHTML = activeCats.sort((a,b)=>(monthTotals[b.id]||0)-(monthTotals[a.id]||0)).map(c=>{
+      const spent = monthTotals[c.id]||0;
+      const budget = getCatBudget(c.id);
+      const pct = maxSpent>0?(spent/maxSpent)*100:0;
+      const over = budget>0 && spent>budget;
+      const near = budget>0 && !over && (spent/budget)>=0.8;
+      const barColor = over?'#dc2626':near?'#ca8a04':c.color;
+      return `<div style="display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--border)">
+        <span style="font-size:18px;flex-shrink:0">${c.emoji}</span>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <span style="font-size:13px;font-weight:600">${c.name}</span>
+            <span style="font-size:13px;font-weight:800;color:${over?'#dc2626':c.color}">${fmt(spent)}${budget>0?' <span style="font-size:10px;color:var(--muted);font-weight:500">/ '+fmt(budget)+'</span>':''}</span>
+          </div>
+          <div style="height:6px;background:var(--border);border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:${Math.min(100,pct)}%;background:${barColor};border-radius:3px"></div>
+          </div>
+        </div>
+        ${over?'<span style="font-size:11px;color:#dc2626;font-weight:700;flex-shrink:0">🔴 Over</span>':near?'<span style="font-size:11px;color:#ca8a04;font-weight:700;flex-shrink:0">🟡 Near</span>':''}
+      </div>`;
+    }).join('');
+  }
+
+  // Fixed payments
+  document.getElementById('fixedList').innerHTML = FIXED_CATS.map(c=>`
+    <div class="fixed-item ${fixed[c.id]?'paid':''}" onclick="toggleFixed('${c.id}')">
+      <div class="fixed-check">${fixed[c.id]?'✓':''}</div>
+      <div class="fixed-emoji">${c.emoji}</div>
+      <div class="fixed-name">${c.name}</div>
+      <div class="fixed-amt">${fmt(c.budget)}</div>
+    </div>
+  `).join('');
+
+  // Today's txns
+  if(todayTxns.length===0){
+    document.getElementById('todayTxnCard').innerHTML = '<div class="empty-state"><div class="big">💸</div>No payments yet today.<br>Tap <strong>+</strong> to log one!</div>';
+  } else {
+    document.getElementById('todayTxnCard').innerHTML = todayTxns.slice().reverse().map(t=>{
+      const c = getCat(t.category);
+      return `<div class="txn-item">
+        <div class="txn-icon" style="background:${c.color}20">${c.emoji}</div>
+        <div class="txn-body">
+          <div class="txn-name">${t.description}</div>
+          <div class="txn-cat">${c.name} · ${t.time}</div>
+        </div>
+        <div class="txn-amt">${fmt(t.amount)}</div>
+        <div class="txn-del" onclick="deleteTxn('${todayK}','${t.id}')">🗑</div>
+      </div>`;
+    }).join('');
+  }
+}
+
+// ══════════════════════════════════
+//  RENDER MONTH
+// ══════════════════════════════════
+function renderMonth(){
+  const totals = getMonthSpentByCat(currentDate);
+  const totalSpent = Object.values(totals).reduce((a,b)=>a+b,0);
+
+  // Category progress — variable categories only (fixed ones live in Fixed Payments tab)
+  document.getElementById('catProgList').innerHTML = CATS.filter(c=>!c.fixed).map(c=>{
+    const spent = totals[c.id]||0;
+    const budget = getCatBudget(c.id);
+    if(budget===0 && spent===0) return '';
+    const pct = budget>0 ? Math.min(110,(spent/budget)*100) : 0;
+    const over = budget>0 && spent>budget;
+    const near = budget>0 && !over && pct>=80;
+    const barColor = over?'#dc2626':near?'#ca8a04':c.color;
+    let badge='';
+    if(over) badge=`<span class="budget-badge badge-over">🔴 OVER BUDGET</span>`;
+    else if(near) badge=`<span class="budget-badge badge-near">🟡 NEAR LIMIT</span>`;
+    else if(spent>0) badge=`<span class="budget-badge badge-ok">✅ ON TRACK</span>`;
+    return `<div class="cat-prog">
+      <div class="cat-prog-hdr">
+        <div class="cat-prog-ico">${c.emoji}</div>
+        <div class="cat-prog-name">${c.name}${badge}</div>
+        <div class="cat-prog-nums"><span style="color:${over?'#dc2626':c.color}">${fmt(spent)}</span>${budget>0?' / '+fmt(budget):''}</div>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${Math.min(100,pct)}%;background:${barColor}"></div></div>
+      ${over?`<div class="budget-reached-banner">🚨 Budget reached! ₹${fmt(spent-budget)} over your ₹${fmt(budget)} limit</div>`:''}
+      ${!c.fixed?`<div class="budget-edit-row">
+        <div class="budget-edit-lbl">Monthly budget:</div>
+        <input class="budget-edit-input" type="number" value="${budget}" onchange="setCatBudget('${c.id}',this.value)" />
+      </div>`:''}
+    </div>`;
+  }).filter(Boolean).join('<div style="height:14px"></div>');
+
+  // Day groups
+  const s = gs();
+  if(!s.txns){ document.getElementById('dayGroups').innerHTML='<div style="color:var(--muted);font-size:13px;text-align:center;padding:20px">No transactions this month yet.</div>'; return; }
+  const yr=currentDate.getFullYear(), mo=currentDate.getMonth()+1;
+  const days = Object.keys(s.txns)
+    .filter(k=>{ const[y,m]=k.split('-'); return +y===yr && +m===mo; })
+    .sort().reverse();
+
+  if(days.length===0){ document.getElementById('dayGroups').innerHTML='<div style="color:var(--muted);font-size:13px;text-align:center;padding:20px">No transactions this month yet.</div>'; return; }
+
+  document.getElementById('dayGroups').innerHTML = days.map(dk=>{
+    const txns = s.txns[dk]||[];
+    const dayTotal = txns.reduce((sum,t)=>sum+t.amount,0);
+    const [y,m,d] = dk.split('-');
+    const dateObj = new Date(+y,+m-1,+d);
+    const dayName = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dateObj.getDay()];
+    return `<div class="day-group">
+      <div class="day-group-hdr" onclick="toggleDayGroup('dg-${dk}')">
+        <div class="day-group-date">${dayName}, ${d} ${MONTHS_LIST[+m-1].slice(0,3)}</div>
+        <div class="day-group-total">${fmt(dayTotal)} · ${txns.length} item${txns.length>1?'s':''}</div>
+      </div>
+      <div class="day-group-txns" id="dg-${dk}">
+        ${txns.slice().reverse().map(t=>{
+          const c=getCat(t.category);
+          return `<div class="txn-item">
+            <div class="txn-icon" style="background:${c.color}20">${c.emoji}</div>
+            <div class="txn-body"><div class="txn-name">${t.description}</div><div class="txn-cat">${c.name} · ${t.time}</div></div>
+            <div class="txn-amt">${fmt(t.amount)}</div>
+            <div class="txn-del" onclick="deleteTxn('${dk}','${t.id}')">🗑</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleDayGroup(id){
+  const el=document.getElementById(id);
+  if(el) el.classList.toggle('open');
+}
+
+// ══════════════════════════════════
+//  RENDER SAVINGS
+// ══════════════════════════════════
+function getVarContribTotal(id){
+  const s=gs();
+  const key=id+'Contrib';
+  if(!s[key]) return 0;
+  return Object.values(s[key]).reduce((sum,v)=>sum+(v||0),0);
+}
+function setVarContrib(id, val){
+  const s=gs();
+  const key=id+'Contrib';
+  if(!s[key]) s[key]={};
+  s[key][monthKey(currentDate)]=parseFloat(val)||0;
+  ss(s); renderSavings();
+}
+
+function renderSavings(){
+  const s = gs();
+  const saved = s.monthSaved || {};
+
+  document.getElementById('savingsList').innerHTML = SAV_DEFS.map(def=>{
+    const base = s[def.baseKey] !== undefined ? s[def.baseKey] : def.defaultBase;
+    const goal = s['goal_'+def.id] || def.defaultGoal;
+    let accumulated, monthlyLabel, extraRow='';
+
+    if(def.variable){
+      accumulated = getVarContribTotal(def.id);
+      const thisMk = monthKey(currentDate);
+      const contribKey = def.id+'Contrib';
+      const thisMonthContrib = (s[contribKey] && s[contribKey][thisMk]) || 0;
+      monthlyLabel = 'Variable — add each month';
+      extraRow = `<div style="background:${def.color}12;border-radius:10px;padding:12px;margin-top:10px;border:1px solid ${def.color}30">
+        <div style="font-size:12px;font-weight:700;color:${def.color};margin-bottom:6px">${def.emoji} Add this month's savings</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <input class="goal-input" type="number" value="${thisMonthContrib||''}" placeholder="e.g. 2000"
+            onchange="setVarContrib('${def.id}',this.value)" style="flex:1;font-size:16px;padding:9px 12px" />
+          <div style="font-size:12px;color:var(--muted)">this month</div>
+        </div>
+        ${thisMonthContrib>0?`<div style="font-size:11px;color:${def.color};margin-top:5px;font-weight:600">✓ ₹${thisMonthContrib.toLocaleString('en-IN')} added this month</div>`:''}
+      </div>`;
+    } else {
+      // Sum all historically saved months
+      const histAccum = Object.values(saved).reduce((sum,m)=>sum+(m[def.id]||0),0);
+      // ALSO include current month if the fixed payment is ticked (autoSave hasn't run yet)
+      const nowMk = monthKey(new Date());
+      const nowFixed = s.fixed && s.fixed[nowMk] ? s.fixed[nowMk] : {};
+      const currentMonthPaid = nowFixed[def.id] ? def.monthly : 0;
+      // Avoid double-counting if current month already in history
+      const alreadySaved = saved[nowMk] !== undefined;
+      accumulated = histAccum + (alreadySaved ? 0 : currentMonthPaid);
+      monthlyLabel = def.monthly>0 ? fmt(def.monthly)+'/month' : '';
+    }
+
+    const total = base + accumulated;
+    const pct = goal>0 ? Math.min(100,(total/goal)*100) : 0;
+    const monthsLeft = (goal-total)>0 && def.monthly>0 ? Math.ceil((goal-total)/def.monthly) : 0;
+
+    return `<div class="sav-card">
+      <div class="sav-hdr">
+        <div class="sav-ico">${def.emoji}</div>
+        <div style="flex:1"><div class="sav-title">${def.name}</div><div style="font-size:11px;color:var(--muted)">${monthlyLabel} · ${pct.toFixed(0)}% of goal</div></div>
+        <div class="sav-total" style="color:${def.color}">${fmt(total)}</div>
+      </div>
+      <div class="sav-bar"><div class="sav-fill" style="width:${pct}%;background:${def.color}"></div></div>
+      <div class="sav-meta">
+        <span>${fmt(total)} saved</span>
+        <span style="color:${def.color};font-weight:700">${monthsLeft>0?monthsLeft+' months to goal':def.monthly===0&&total<goal?'Keep adding!':'🎉 Goal reached!'}</span>
+        <span>Goal: ${fmt(goal)}</span>
+      </div>
+      <div class="sav-detail">${base>0?`Starting balance: ${fmt(base)} · `:''}Total added: ${fmt(accumulated)}</div>
+      <div class="goal-row">
+        <div class="goal-lbl">Start balance:</div>
+        <input class="goal-input" type="number" value="${base}" onchange="setBase('${def.baseKey}',this.value)" style="max-width:100px" />
+        <div class="goal-lbl">Goal:</div>
+        <input class="goal-input" type="number" value="${goal}" onchange="setGoal('${def.id}',this.value)" style="max-width:110px" />
+      </div>
+      ${extraRow}
+    </div>`;
+  }).join('');
+}
+
+function setBase(key, val){
+  const s=gs(); s[key]=parseFloat(val)||0; ss(s); renderSavings();
+}
+function setGoal(id, val){
+  const s=gs(); s['goal_'+id]=parseFloat(val)||0; ss(s); renderSavings();
+}
+
+// ══════════════════════════════════
+//  RENDER DASHBOARD (spending chart + history)
+// ══════════════════════════════════
+function renderHistory(){
+  // --- Spending by category chart ---
+  const totals = getMonthSpentByCat(currentDate);
+  const varCatSpend = VAR_CATS.map(c=>({ ...c, spent: totals[c.id]||0 }))
+    .filter(c=>c.spent>0)
+    .sort((a,b)=>b.spent-a.spent);
+  const totalVarSpent = varCatSpend.reduce((s,c)=>s+c.spent,0);
+
+  const chartEl = document.getElementById('dashCatChart');
+  if(varCatSpend.length===0){
+    chartEl.innerHTML='<div style="color:var(--muted);font-size:13px;text-align:center;padding:20px">No variable spending logged this month yet.</div>';
+  } else {
+    const maxSpent = varCatSpend[0].spent;
+    chartEl.innerHTML = varCatSpend.map(c=>{
+      const budget = getCatBudget(c.id);
+      const pct = maxSpent>0 ? (c.spent/maxSpent)*100 : 0;
+      const ofTotal = totalVarSpent>0 ? ((c.spent/totalVarSpent)*100).toFixed(0) : 0;
+      const over = budget>0 && c.spent>budget;
+      return `<div style="margin-bottom:14px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
+          <span style="font-size:18px">${c.emoji}</span>
+          <span style="font-size:13px;font-weight:700;flex:1">${c.name}</span>
+          <span style="font-size:13px;font-weight:800;color:${over?'#dc2626':c.color}">${fmt(c.spent)}</span>
+          <span style="font-size:11px;color:var(--muted);min-width:30px;text-align:right">${ofTotal}%</span>
+        </div>
+        <div style="height:10px;background:var(--border);border-radius:5px;overflow:hidden">
+          <div style="height:100%;width:${pct}%;background:${over?'#dc2626':c.color};border-radius:5px;transition:width .5s"></div>
+        </div>
+        ${budget>0?`<div style="font-size:10px;color:${over?'#dc2626':'var(--muted)'};margin-top:3px;text-align:right">${over?'🔴 Over budget · ':''}Budget: ${fmt(budget)}</div>`:''}
+      </div>`;
+    }).join('')+`<div style="border-top:1px solid var(--border);padding-top:10px;display:flex;justify-content:space-between;font-size:13px;font-weight:700">
+      <span>Total spent (variable)</span><span style="color:var(--red)">${fmt(totalVarSpent)}</span>
+    </div>`;
+  }
+
+  // --- Monthly history list ---
+  const s = gs();
+  const saved = s.monthSaved || {};
+  const keys = Object.keys(saved).sort().reverse();
+  if(keys.length===0){
+    document.getElementById('histList').innerHTML='<div style="color:var(--muted);font-size:13px;padding:10px 0">History auto-saves at the start of each new month.</div>';
+    document.getElementById('cumSavings').innerHTML='';
+    return;
+  }
+  document.getElementById('histList').innerHTML = keys.map(k=>{
+    const m=saved[k];
+    const [yr,mo]=k.split('-');
+    const totalSav=(m.gold||0)+(m.carSav||0)+(m.grow||0)+(m.travel||0);
+    const totalSpent=(m.totalSpent||0);
+    return `<div class="hist-row">
+      <div class="hist-dot" style="background:${totalSpent<=INCOME?'var(--green)':'var(--red)'}"></div>
+      <div class="hist-body">
+        <div class="hist-month">${MONTHS_LIST[+mo-1]} ${yr}</div>
+        <div class="hist-sub">Variable spent: ${fmt(totalSpent)}</div>
+      </div>
+      <div class="hist-right">
+        <div class="hist-saved">+${fmt(totalSav)}</div>
+        <div class="hist-spent">saved/invested</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Cumulative
+  let cumCar=0,cumGold=0,cumGrow=0;
+  keys.forEach(k=>{ const m=saved[k]; cumCar+=(m.carSav||0); cumGold+=(m.gold||0); cumGrow+=(m.grow||0); });
+  document.getElementById('cumSavings').innerHTML=`
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      ${[['🚗','Car',cumCar,'#0d9488'],['🪙','Gold',cumGold,'#ca8a04'],['📈','Grow',cumGrow,'#7c3aed']].map(([e,n,v,c])=>`
+      <div style="flex:1;min-width:85px;text-align:center;padding:12px 8px;background:${c}18;border-radius:10px">
+        <div style="font-size:19px;font-weight:800;color:${c}">${fmt(v)}</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:3px">${e} ${n}</div>
+      </div>`).join('')}
+    </div>
+    <div style="margin-top:9px;font-size:11px;color:var(--muted);text-align:center">Across ${keys.length} month${keys.length>1?'s':''}</div>`;
+}
+
+// Auto-save previous month when new month starts
+function autoSavePrevMonth(){
+  const s=gs();
+  const now=new Date();
+  const prevDate=new Date(now.getFullYear(),now.getMonth()-1,1);
+  const prevMk=monthKey(prevDate);
+  if(!s.monthSaved) s.monthSaved={};
+  if(s.monthSaved[prevMk]) return; // already saved
+
+  const totals=getMonthSpentByCat(prevDate);
+  const totalSpent=Object.values(totals).reduce((a,b)=>a+b,0);
+  s.monthSaved[prevMk]={
+    gold: totals.gold||0,
+    carSav: totals.carSav||0,
+    grow: totals.grow||0,
+    trips: totals.trips||0,
+    totalSpent
+  };
+  ss(s);
+}
+
+// ══════════════════════════════════
+//  NAV & MONTH
+// ══════════════════════════════════
+function changeMonth(dir){
+  currentDate=new Date(currentDate.getFullYear(),currentDate.getMonth()+dir,1);
+  document.getElementById('monthLbl').textContent=MONTHS_LIST[currentDate.getMonth()]+' '+currentDate.getFullYear();
+  renderAll();
+}
+
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  const idx=['today','month','savings'].indexOf(name);
+  if(idx>=0) document.querySelectorAll('.nav-btn')[idx].classList.add('active');
+}
+
+function renderAll(){
+  renderToday();
+  renderMonth();
+  renderSavings();
+}
+
+// ══════════════════════════════════
+//  INIT
+// ══════════════════════════════════
+function init(){
+  document.getElementById('monthLbl').textContent=MONTHS_LIST[currentDate.getMonth()]+' '+currentDate.getFullYear();
+  renderCatGrid();
+  autoSavePrevMonth();
+  renderAll();
+}
+
+init();
+</script>
+</body>
+</html>
